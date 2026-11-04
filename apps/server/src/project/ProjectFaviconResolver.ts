@@ -153,7 +153,7 @@ const HTML_C1_REPLACEMENTS: Readonly<Partial<Record<number, number>>> = {
   0x9f: 0x0178,
 };
 
-// Monorepos keep the web app's icon in a subfolder (frontend/public, apps/web/public). The walk is
+// Monorepos keep the app's icon in a subfolder (frontend/public, apps/web/public, bundle). The walk is
 // bounded so a large repository stays cheap; it runs only when the root has no icon.
 const NESTED_APP_MAX_DEPTH = 2;
 const NESTED_APP_MAX_DIRECTORIES = 50;
@@ -173,6 +173,8 @@ const NESTED_APP_ICON_CANDIDATES = [
   "public/favicon.svg",
   "public/favicon.png",
   "public/favicon.ico",
+  "AppIcon.icns",
+  "Resources/AppIcon.icns",
 ] as const;
 
 export class ProjectFaviconResolutionError extends Schema.TaggedError<ProjectFaviconResolutionError>()(

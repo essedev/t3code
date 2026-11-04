@@ -367,6 +367,7 @@ export const Head = () => <head>{/* <link rel="icon" href="/old.svg" /> */}</hea
             files: ["site/index.html", "site/public/brand/logo.svg"],
             expected: "site/public/brand/logo.svg",
           },
+          { files: ["bundle/AppIcon.icns"], expected: "bundle/AppIcon.icns" },
           { files: ["node_modules/pkg/public/favicon.svg"], expected: null },
           { files: ["a/b/c/public/favicon.svg"], expected: null },
         ];
