@@ -86,7 +86,7 @@ const HTML_ATTRIBUTE_RE =
 const ICON_REL_RE = new RegExp(String.raw`\brel\s*:\s*${ICON_REL_VALUE}`, "i");
 const ICON_HREF_RE = /\bhref\s*:\s*["']([^"'?#]+)/i;
 
-// Monorepos keep the web app's icon in a subfolder (frontend/public, apps/web/public). The walk is
+// Monorepos keep the app's icon in a subfolder (frontend/public, apps/web/public, bundle). The walk is
 // bounded so a large repository stays cheap; it runs only when the root has no icon.
 const NESTED_APP_MAX_DEPTH = 2;
 const NESTED_APP_MAX_DIRECTORIES = 50;
@@ -106,6 +106,8 @@ const NESTED_APP_ICON_CANDIDATES = [
   "public/favicon.svg",
   "public/favicon.png",
   "public/favicon.ico",
+  "AppIcon.icns",
+  "Resources/AppIcon.icns",
 ] as const;
 
 export class ProjectFaviconResolutionError extends Schema.TaggedError<ProjectFaviconResolutionError>()(
