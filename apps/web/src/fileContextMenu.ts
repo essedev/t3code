@@ -4,7 +4,9 @@ import { buildRemoteOpenUrl, EDITORS, type EditorId } from "@t3tools/contracts/e
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
 
 import { contextMenuSourceOf } from "./contextMenuSource";
+import { isBrowserPreviewFile } from "./browser/openFileInPreview";
 import { joinDiffFilePath, resolveDiffPathForWorkspace } from "./diffFileActions";
+import { OPEN_IN_SYSTEM_BROWSER_LABEL, useSystemBrowser } from "./fork/systemBrowser";
 import {
   revealInFileExplorerLabelForKind,
   revealInFileExplorerLabelForOs,
@@ -30,6 +32,7 @@ import type { MessageResolver } from "./i18n/messages";
 export type FileContextMenuAction =
   | "reveal-in-folder"
   | "open"
+  | "open-in-system-browser"
   /** Submenu parent; never the activated id. */
   | "open-with"
   | `editor:${EditorId}`;
@@ -68,6 +71,7 @@ export interface FileContextMenuCapabilities {
 
 function buildFileContextMenuItems(input: {
   readonly hasAbsolutePath: boolean;
+  readonly canOpenInSystemBrowser: boolean;
   readonly capabilities: FileContextMenuCapabilities;
   readonly editorIcons: ReadonlyMap<EditorId, string>;
   readonly resolve: MessageResolver;
@@ -80,6 +84,9 @@ function buildFileContextMenuItems(input: {
       label: input.resolve(msg({ context: "verb, opens a file" })`Open`),
       icon: "pencil",
     });
+  }
+  if (input.canOpenInSystemBrowser) {
+    items.push({ id: "open-in-system-browser", label: OPEN_IN_SYSTEM_BROWSER_LABEL });
   }
   if (input.capabilities.revealLabel !== undefined) {
     items.push({
@@ -110,6 +117,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const configAtom = serverEnvironment.configValueAtom(environmentId);
   const resolve = useMessages();
+  const systemBrowser = useSystemBrowser(environmentId);
 
   const remoteOpen = useRemoteOpenResolution(environmentId);
   const remoteCapableEditors = useRemoteCapableEditors();
@@ -153,6 +161,10 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   ): Promise<void> => {
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     if (absolutePath === null || environmentId === null) return;
+    if (action === "open-in-system-browser") {
+      await systemBrowser.open(() => absolutePath);
+      return;
+    }
 
     const reveal = action === "reveal-in-folder";
     const editor =
@@ -204,6 +216,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     const api = readLocalApi();
     const items = buildFileContextMenuItems({
       hasAbsolutePath: resolveFileContextMenuAbsolutePath(target) !== null,
+      canOpenInSystemBrowser: systemBrowser.available && isBrowserPreviewFile(target.filePath),
       capabilities,
       editorIcons,
       resolve,
@@ -228,6 +241,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     buildItems: (target: FileContextMenuTarget) =>
       buildFileContextMenuItems({
         hasAbsolutePath: resolveFileContextMenuAbsolutePath(target) !== null,
+        canOpenInSystemBrowser: systemBrowser.available && isBrowserPreviewFile(target.filePath),
         capabilities,
         editorIcons,
         resolve,

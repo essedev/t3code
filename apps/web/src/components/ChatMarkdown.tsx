@@ -172,6 +172,7 @@ import {
 import { issueTrackerEnvironment } from "../state/issueTrackers";
 import { useEnvironmentQuery } from "../state/query";
 import { readThreadCheckpointSummaries, readThreadShell, useProjects } from "../state/entities";
+import { useSystemBrowser } from "../fork/systemBrowser";
 import { environmentServerConfigsAtom, serverEnvironment } from "../state/server";
 import { shellEnvironment } from "../state/shell";
 import { assetEnvironment } from "../state/assets";
@@ -1361,6 +1362,11 @@ function useChatMarkdownState(
         onOpenInBrowser={
           canPreviewFiles && isBrowserPreviewFile(fileLinkMeta.filePath)
             ? () => openMarkdownFileInPreview(fileLinkMeta.filePath)
+            : undefined
+        }
+        onOpenInSystemBrowser={
+          systemBrowser.available && isBrowserPreviewFile(fileLinkMeta.filePath)
+            ? () => void systemBrowser.open(async () => (await resolveHostPath()).absolutePath)
             : undefined
         }
       >
