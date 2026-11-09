@@ -37,6 +37,7 @@ import * as WindowsShellOpen from "./windowsShellOpen.ts";
 import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
 import { toHostDrivePath } from "../workspace/hostDrivePath.ts";
 import { WindowsVerbatimSpawn } from "./windowsVerbatimSpawn.ts";
+import { resolveSystemBrowserLaunch } from "./forkSystemBrowser.ts";
 export {
   ExternalLauncherError,
   ExternalLauncherBrowserSpawnError,
@@ -617,6 +618,10 @@ const resolveEditorLaunch = Effect.fn("resolveEditorLaunch")(function* (
       return yield* new ExternalLauncherRevealTargetMissingError({ editor: editorDef.id, target });
     }
     return yield* resolveFileManagerRevealLaunch(target, platform, env, command);
+  }
+
+  if (input.systemBrowser === true) {
+    return yield* resolveSystemBrowserLaunch(input.cwd, platform);
   }
 
   if (platform === "win32") {
