@@ -37,7 +37,6 @@ import {
   workLogEntryIsToolLike,
 } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
-import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { workGroupImageGallery } from "./markdownImageGallery";
 import { McpSignInAction } from "./McpSignInAction";
@@ -52,6 +51,8 @@ import {
   RotateCcwIcon,
 } from "lucide-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
+import { ViewedImage } from "~/fork/ViewedImage";
+import { viewedImageOutput } from "~/fork/viewedImages";
 import { Button, InlineButton } from "../ui/button";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useAssetUrls } from "../../assets/assetUrls";
@@ -376,14 +377,15 @@ export function ViewedImagesTimelineRow({
   if (!threadRef) return null;
   return (
     <div className="flex flex-wrap items-start gap-2 px-0.5" data-image-gallery>
-      {row.images.map(({ path, pending }) => {
+      {row.images.map(({ path, pending }, index) => {
         const image = resolveViewedImageAsset(path, {
           threadId: threadRef.threadId,
           workspaceRoot,
         });
         return image ? (
-          <ChatMarkdownAssetImage
+          <ViewedImage
             key={path}
+            output={row.outputs?.[index] ?? null}
             environmentId={threadRef.environmentId}
             resource={image.resource}
             pending={pending}
@@ -852,7 +854,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     >
       {expanded && viewedImage && threadRef ? (
         <WorkLogDetails kind="media">
-          <ChatMarkdownAssetImage
+          <ViewedImage
+            output={viewedImageOutput(workEntry.structuredPayload)}
             environmentId={threadRef.environmentId}
             resource={viewedImage.resource}
             alt={viewedImage.alt}
