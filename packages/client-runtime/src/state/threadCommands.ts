@@ -45,6 +45,7 @@ import {
   mergeThreadBack,
   promoteQueuedRun,
   reorderQueuedRun,
+  promoteSideChat,
   resumeThreadQueue,
   retryWorkspacePreparation,
   linkThreadPullRequest,
