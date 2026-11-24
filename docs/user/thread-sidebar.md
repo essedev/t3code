@@ -93,4 +93,5 @@ Ask a quick side question about a thread without polluting its history. A side c
 - **Start** (web/desktop): Send `/side <question>` or `/btw <question>`, or choose **Side chat** from the right panel's **+** menu.
 - **Find later**: Listed under **Side chats** in thread details (web/desktop) or above the composer (mobile); hidden from the main sidebar.
 - **Bring results back**: Click **Add to chat** in the side chat, or `@`-mention its title in the parent composer (not readable by external OpenCode servers).
+- **Make main thread** (web/desktop): Moves the side chat to the sidebar as a fork of the thread, with its conversation; deleting the thread no longer deletes it. Available once the side chat has a finished reply and nothing is running in it.
 - **Lifecycle**: Closing an unused side chat deletes it. Deleting or archiving the parent thread deletes or archives its side chats.

@@ -40,6 +40,11 @@ import { toastManager } from "../ui/toast";
 import { BackgroundThreadContext } from "./backgroundThread";
 import { closeThreadFindIn } from "./threadFindStore";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import {
+  isPromotedSideChat,
+  MakeMainThreadButton,
+  PromotedSideChatNotice,
+} from "../../fork/SideChatPromotion";
 
 /**
  * A side chat or a subagent as a tab: the thread's own chat, which decides its bottom, the
@@ -91,6 +96,7 @@ export default function SideThreadPane(props: {
   // A tab opens for side chats and subagents only, so an unloaded one is still one of them.
   const kind = sideThreadKindOf(thread) ?? "subagent";
   const isSideChat = kind === "side-chat";
+  const promoted = isPromotedSideChat(thread);
   const canOperate = useEnvironmentScope(parentRef.environmentId, AuthOrchestrationOperateScope);
   const deleteThread = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
   const confirmThreadDelete = useClientSettings((settings) => settings.confirmThreadDelete);
@@ -178,6 +184,11 @@ export default function SideThreadPane(props: {
             }
             side="bottom"
           />
+          <MakeMainThreadButton
+            parentRef={parentRef}
+            threadRef={threadRef}
+            surfaceId={surface.id}
+          />
           <Button
             variant="ghost"
             size="icon-xs"
@@ -205,7 +216,9 @@ export default function SideThreadPane(props: {
             <T>This thread is no longer available.</T>
           )}
         </p>
-      ) : renderState === "loading" && thread === null ? null : (
+      ) : renderState === "loading" && thread === null ? null : promoted ? (
+        <PromotedSideChatNotice threadRef={threadRef} />
+      ) : (
         <BackgroundThreadContext value>
           <ComposerHandleContext value={null}>
             <ChatView
