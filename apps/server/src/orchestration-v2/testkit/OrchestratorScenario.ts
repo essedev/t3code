@@ -159,6 +159,7 @@ function commandThreadIds(command: OrchestrationV2Command): ReadonlyArray<Thread
     case "thread.tool-overrides.set":
     case "thread.visit":
     case "thread.mark-unread":
+    case "thread.side-chat.promote":
     case "thread.metadata.update":
     case "thread.pull-request.link":
     case "thread.pull-request.unlink":

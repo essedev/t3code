@@ -65,6 +65,11 @@ import {
   toSubagentElapsedInput,
 } from "./threadSubagentsPanel.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import {
+  isPromotedSideChat,
+  MakeMainThreadButton,
+  PromotedSideChatNotice,
+} from "../../fork/SideChatPromotion";
 
 export function SubagentPaneHeader(props: {
   readonly title: string;
@@ -195,6 +200,7 @@ export default function SideThreadPane(props: {
   // A tab opens for side chats and subagents only, so an unloaded one is still one of them.
   const kind = sideThreadKindOf(threadMeta) ?? "subagent";
   const isSideChat = kind === "side-chat";
+  const promoted = isPromotedSideChat(thread);
   const canOperate = useEnvironmentScope(parentRef.environmentId, AuthOrchestrationOperateScope);
   const canOperateWorkflow = useAtomValue(
     orchestrationEnvironment.stopWorkflow.permissionAtom(parentRef.environmentId),
@@ -369,6 +375,11 @@ export default function SideThreadPane(props: {
             }
             side="bottom"
           />
+          <MakeMainThreadButton
+            parentRef={parentRef}
+            threadRef={threadRef}
+            surfaceId={surface.id}
+          />
           <Button
             variant="ghost"
             size="icon-xs"
@@ -473,6 +484,8 @@ export default function SideThreadPane(props: {
       ) : (renderState === "loading" || renderState === "failed") &&
         thread === null ? null : poppedOut ? (
         <PoppedOutThreadState threadRef={threadRef} />
+      ) : promoted ? (
+        <PromotedSideChatNotice threadRef={threadRef} />
       ) : (
         <BackgroundThreadContext value>
           <ComposerHandleContext value={null}>
