@@ -67,6 +67,10 @@ import {
   toMcpElicitationResponse,
 } from "../../provider/CodexMcpElicitation.ts";
 import {
+  mcpElicitationQuestionForm,
+  type McpElicitationQuestionForm,
+} from "../../provider/forkMcpElicitationForm.ts";
+import {
   type CanUseTool,
   type ElicitationRequest,
   type ElicitationResult,
