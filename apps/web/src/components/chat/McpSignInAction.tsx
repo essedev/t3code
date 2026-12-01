@@ -17,6 +17,7 @@ import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { InlineButton } from "../ui/button";
 import { useMcpSignInDialog } from "./McpSignInDialog";
+import { useMcpSignInFinishedInBrowser } from "../../fork/mcp/useMcpSignInFinishedInBrowser";
 
 const stopRowToggle = (event: KeyboardEvent<HTMLElement>) => event.stopPropagation();
 
@@ -55,7 +56,7 @@ export function McpSignInAction({
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, { reportFailure: false });
   const complete = useAtomCommand(threadEnvironment.mcpSignInComplete, { reportFailure: false });
   const input = { threadId, providerThreadId, server };
-  const { begin, dialog } = useMcpSignInDialog({
+  const { begin, dialog, waiting, done } = useMcpSignInDialog({
     server,
     start: async () => {
       const result = await start({ environmentId, input });
@@ -69,6 +70,14 @@ export function McpSignInAction({
         ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
         : { ok: true, value: result.value };
     },
+  });
+  useMcpSignInFinishedInBrowser({
+    environmentId,
+    threadId,
+    providerThreadId,
+    server,
+    waiting: allowed && waiting,
+    onFinished: done,
   });
   if (!allowed) return null;
 

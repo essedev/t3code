@@ -173,5 +173,5 @@ export function useMcpSignInDialog(options: {
     </Dialog>
   );
 
-  return { begin, dialog };
+  return { begin, dialog, waiting: signIn?.phase === "ready", done };
 }
