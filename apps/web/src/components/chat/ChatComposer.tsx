@@ -418,6 +418,7 @@ import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
+import { openForkMcpServers } from "../../fork/mcp/forkMcpServersState";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
   const armed = Date.now() <= deadline.current;
@@ -1601,6 +1602,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     forkAvailable: props.onForkLatest !== undefined,
     secretAvailable: canStorePastedSecrets && !requiresSelections,
     freshSessionAvailable: props.onFreshSession !== undefined,
+    mcpServersAvailable: routeKind === "server" && activeThreadId !== null,
     compactSlashCommandAvailable,
     slashCommandAtPromptStart,
     selectedProvider,

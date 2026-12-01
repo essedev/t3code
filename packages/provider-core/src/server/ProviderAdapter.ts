@@ -56,6 +56,10 @@ import type {
   ProviderSelectionTransitionPlan,
 } from "./selectionTransition.ts";
 
+import type { ProviderAdapterV2McpServers } from "./forkMcpServers.ts";
+
+export type { ProviderAdapterV2McpServers };
+
 /** The folders of a multi-folder thread besides `cwd`. Single-folder threads omit it. */
 export const ProviderAdapterRuntimeWorkspace = Schema.Struct({
   folders: Schema.Array(

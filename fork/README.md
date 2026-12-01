@@ -25,17 +25,24 @@ fork adds need no row: they cannot conflict, and they carry "fork" in their path
 file lacks "fork" in its path.
 
 - `apps/desktop/src/boot.ts`: telemetry and OpenTelemetry export off by default (DECISIONS #5).
+- `apps/server/src/auth/RpcAuthorization.ts`: scopes of `fork.mcpServers.list` and
+  `fork.mcpServers.update` ([MCP servers](features/mcp-servers.md)).
+- `apps/server/src/observability/RpcInstrumentation.ts`: their `provider` category.
 - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: asks an MCP form the approval
   card cannot fill through `forkMcpElicitationForm.ts`
-  ([MCP confirmations](features/mcp-confirmations.md), DECISIONS #11).
+  ([MCP confirmations](features/mcp-confirmations.md), DECISIONS #11); `toggleMcpServer` on the
+  query wrapper and the `mcpServers` runtime field from `provider/forkMcpServers.ts`
+  ([MCP servers](features/mcp-servers.md)).
 - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts`: that form, asked and answered.
 - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: the same for Codex; its user input
-  artifacts take questions already in T3's shape.
+  artifacts take questions already in T3's shape; the `mcpServers` runtime field, which pages
+  `mcpServerStatus/list`.
 - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.test.ts`: that form in Full access.
 - `apps/server/src/environment/ServerEnvironment.ts`: advertises `sideChatPromotion`
   ([side chat promotion](features/side-chat-promotion.md), DECISIONS #10).
 - `apps/server/src/orchestration-v2/Orchestrator.ts`: the `thread.side-chat.promote` command and
   its parent lock.
+- `apps/server/src/orchestration-v2/runtimeLayer.ts`: provides `mcpApps/forkMcpServers.ts`.
 - `apps/server/src/orchestration-v2/runtimeLayer.test.ts`: a promotion waits for the parent's lock.
 - `apps/server/src/orchestration-v2/SteeringCompletion.integration.test.ts`: promotion over real
   turns.
@@ -44,9 +51,13 @@ file lacks "fork" in its path.
   `systemBrowser` launch.
 - `apps/server/src/project/ProjectFaviconResolver.ts`: when the root has no icon, tries the subfolders
   `forkProjectFavicon.ts` finds; its lookups gain a base directory.
+- `apps/server/src/ws.ts`: the `fork.mcpServers.*` handlers.
+- `apps/server/src/ws.test.ts`: mocks that service in the server layer.
 - `apps/web/src/components/AppSidebarLayout.tsx`: mounts the workspace sidebar when it is on.
 - `apps/web/src/components/ChatMarkdown.tsx`: "Open in system browser" on chat file links.
 - `apps/web/src/components/ChatView.tsx`: mounts the thread tab strip under the chat header.
+- `apps/web/src/components/CommandPalette.tsx`: the "Show MCP servers" row from `fork/mcp/`.
+- `apps/web/src/components/chat/ChatComposer.tsx`: `/mcp` opens the MCP panel.
 - `apps/web/src/components/chat/MarkdownFileLink.tsx`: the menu item of that action.
 - `apps/web/src/components/chat/MessagesTimeline.logic.ts`: the viewed-images row carries each
   image's saved copy from `fork/viewedImages.ts`.
@@ -54,20 +65,30 @@ file lacks "fork" in its path.
   main thread" button and the promoted notice).
 - `apps/web/src/components/chat/TimelineWorkEntryRow.tsx`: viewed images render through
   `fork/ViewedImage.tsx`.
+- `apps/web/src/components/chat/useComposerMenuItems.ts`: the `/mcp` item, which hides a provider
+  command of the same name.
 - `apps/web/src/components/settings/SettingsSidebarNav.tsx`: icon of the Fork settings page.
 - `apps/web/src/components/settings/settingsSearch.ts`: Fork settings page and its search entries.
+- `apps/web/src/composer-logic.ts`: `mcp` in `ComposerSlashCommand`.
 - `apps/web/src/fileContextMenu.ts`: "Open in system browser" in the file tree and diff menus.
 - `apps/web/src/routeTree.gen.ts`: generated; on a conflict take upstream's and run `vp run dev`
   once to regenerate it with the fork's settings route.
-- `apps/web/src/routes/_chat.tsx`: mounts `ForkStyles` (`fork.css` and the custom CSS).
+- `apps/web/src/routes/_chat.tsx`: mounts `ForkStyles` (`fork.css` and the custom CSS) and the MCP
+  panel.
 - `docs/user/thread-sidebar.md`: "Make main thread" in the side chats section.
 - `packages/client-runtime/src/operations/commands.ts`: `promoteSideChat`.
+- `packages/client-runtime/src/state/commandPermissions.test.ts`: `fork.mcpServers.update` needs
+  the providers-manage grant.
 - `packages/client-runtime/src/state/threadCommands.ts`: its `promoteSideChat` command atom.
+- `packages/contracts/src/clientRpcPermissions.ts`: guards `fork.mcpServers.update`.
 - `packages/contracts/src/editor.ts`: the `systemBrowser` flag of the launch input.
 - `packages/contracts/src/environment.ts`: the `sideChatPromotion` capability.
-- `packages/contracts/src/index.ts`: exports `forkSettings.ts`.
+- `packages/contracts/src/index.ts`: exports `forkSettings.ts` and `forkMcpServers.ts`.
 - `packages/contracts/src/orchestrationV2.ts`: the `thread.side-chat.promote` command schema.
+- `packages/contracts/src/rpc.ts`: the `fork.mcpServers.list` and `fork.mcpServers.update` methods.
 - `packages/contracts/src/settings.ts`: the `fork` key in server settings and their patch.
+- `packages/provider-core/src/server/ProviderAdapter.ts`: the optional `mcpServers` runtime field,
+  typed in `forkMcpServers.ts` beside it.
 - `CLAUDE.md`: imports this README.
 
 ## Branches and remotes

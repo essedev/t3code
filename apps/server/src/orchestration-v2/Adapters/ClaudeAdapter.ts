@@ -70,6 +70,7 @@ import {
   mcpElicitationQuestionForm,
   type McpElicitationQuestionForm,
 } from "../../provider/forkMcpElicitationForm.ts";
+import { makeClaudeMcpServers } from "../../provider/forkMcpServers.ts";
 import {
   type CanUseTool,
   type ElicitationRequest,
@@ -19129,6 +19130,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             );
             if (live === undefined) return;
             yield* applySessionTitle(live.query, live.nativeThreadId, title);
+          }),
+          mcpServers: makeClaudeMcpServers({
+            driver: CLAUDE_PROVIDER,
+            ownServers: new Set([CLAUDE_T3_MCP_SERVER]),
+            liveQuery: liveQueryForThread,
           }),
           mcpSignIn: {
             start: Effect.fn("ClaudeAdapter.mcpSignIn.start")(function* ({
