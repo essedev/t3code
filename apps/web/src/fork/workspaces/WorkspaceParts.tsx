@@ -13,6 +13,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { useGT } from "gt-react";
+
 import { draftPenClassName } from "../../components/sidebar/SidebarThreadRow";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../components/ui/tooltip";
 import { composerDraftHasUserContent, useComposerDraftStore } from "../../composerDraftStore";
@@ -61,7 +63,8 @@ export function StatusIcon(props: {
 
 /** Upstream's pen for an unsent draft, with its tooltip. */
 export function DraftIndicator(props: { readonly label?: string }) {
-  const label = props.label ?? "Unsent draft";
+  const gt = useGT();
+  const label = props.label ?? gt("Unsent draft");
   return (
     <Tooltip>
       <TooltipTrigger

@@ -9,7 +9,9 @@ import {
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import type { ForkWorkspaceGroup } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
+import { msg, useMessages } from "gt-react";
 
+import { m } from "../../i18n/messages";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { useProjectPin } from "../../hooks/useProjectGroupUpdate";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
@@ -83,7 +85,9 @@ export function useWorkspaceSidebarModel(): WorkspaceSidebarModel {
   // the time when it builds, so sections and statuses follow the clock.
   const minute = useNowMinute();
   const snoozeClock = useSnoozeWakeClock(threads);
+  const resolve = useMessages();
   return buildWorkspaceSidebarModel({
+    resolve,
     projects,
     threads: filterSidebarV2VisibleThreads(threads, null, delegatedUnderParent),
     lastVisitedAtByKey,
@@ -177,7 +181,7 @@ export function useWorkspaceLayoutEditor() {
   };
 }
 
-/** Runs a thread command and toasts its failure, like upstream's sidebar rows do. */
+/** Runs a thread command and toasts its failure, like upstream's sidebar rows do. `title` is a `msg()`. */
 export async function reportThreadAction(
   title: string,
   run: () => Promise<AtomCommandResult<unknown, unknown>>,
@@ -187,8 +191,8 @@ export async function reportThreadAction(
     const error = squashAtomCommandFailure(result);
     toastManager.add({
       type: "error",
-      title,
-      description: error instanceof Error ? error.message : "An error occurred.",
+      title: m(title),
+      description: error instanceof Error ? error.message : m(msg("An error occurred.")),
     });
   }
 }

@@ -1,7 +1,7 @@
 # Make a side chat a main thread
 
 A side chat started with `/btw` or `/side` lives in the right panel and dies with its thread.
-"Make main thread", next to Bring back at the top of the side chat, turns it into a thread of its
+"Make main thread", next to Add to chat at the top of the side chat, turns it into a thread of its
 own: same conversation, same provider session, listed in the sidebar as a fork of the thread it
 came from. Deleting the original thread no longer deletes it.
 

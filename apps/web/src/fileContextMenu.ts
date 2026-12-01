@@ -86,7 +86,10 @@ function buildFileContextMenuItems(input: {
     });
   }
   if (input.canOpenInSystemBrowser) {
-    items.push({ id: "open-in-system-browser", label: OPEN_IN_SYSTEM_BROWSER_LABEL });
+    items.push({
+      id: "open-in-system-browser",
+      label: input.resolve(OPEN_IN_SYSTEM_BROWSER_LABEL),
+    });
   }
   if (input.capabilities.revealLabel !== undefined) {
     items.push({

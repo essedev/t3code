@@ -12,12 +12,14 @@ import {
 } from "@t3tools/client-runtime/state/thread-settled";
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentId, ForkWorkspaceGroup, ProjectId } from "@t3tools/contracts";
+import { msg } from "gt-react";
 
 import {
   resolveThreadLastVisitedAt,
   resolveThreadStatusPill,
   sortPinnedThreadsForSidebar,
 } from "../../components/Sidebar.logic";
+import { m, type MessageResolver } from "../../i18n/messages";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 
 /** Where a tab sits: pinned and live in the strip, snoozed and settled folded into its `+N`. */
@@ -86,16 +88,17 @@ export interface WorkspaceSidebarModel {
 /** A list a workspace can be dragged within or into. */
 export type WorkspaceContainer = "pinned" | "ungrouped" | `group:${string}`;
 
+// Keyed by upstream's pill labels, which are `msg()` strings, not the English text.
 const STATUS_BY_PILL_LABEL: Record<string, Omit<TabStatus, "needsYou">> = {
-  "Pending Approval": { kind: "approval", label: "Approval" },
-  "Awaiting Input": { kind: "input", label: "Input" },
-  "Guest Request": { kind: "request", label: "Request" },
-  "Plan Ready": { kind: "plan", label: "Plan ready" },
-  Failed: { kind: "failed", label: "Failed" },
-  Working: { kind: "working", label: "Working" },
-  Connecting: { kind: "working", label: "Connecting" },
-  Waiting: { kind: "waiting", label: "Waiting" },
-  Completed: { kind: "done", label: "Done" },
+  [msg("Pending Approval")]: { kind: "approval", label: msg("Approval") },
+  [msg("Awaiting Input")]: { kind: "input", label: msg("Input") },
+  [msg("Guest Request")]: { kind: "request", label: msg("Request") },
+  [msg("Plan Ready")]: { kind: "plan", label: msg("Plan ready") },
+  [msg("Failed")]: { kind: "failed", label: msg("Failed") },
+  [msg("Working")]: { kind: "working", label: msg("Working") },
+  [msg("Connecting")]: { kind: "working", label: msg("Connecting") },
+  [msg("Waiting")]: { kind: "waiting", label: msg("Waiting") },
+  [msg("Completed")]: { kind: "done", label: msg("Done") },
 };
 
 // Upstream's project priority (`THREAD_STATUS_PRIORITY`), with Woke between Failed and Working.
@@ -135,6 +138,7 @@ function resolveTabStatus(
   thread: EnvironmentThreadShell,
   lastVisitedAt: string | undefined,
   now: string,
+  resolve: MessageResolver,
 ): TabStatus | null {
   const pill = resolveThreadStatusPill({ thread: { ...thread, lastVisitedAt } });
   const base = pill === null ? null : (STATUS_BY_PILL_LABEL[pill.label] ?? null);
@@ -147,13 +151,19 @@ function resolveTabStatus(
       latestRunCompletedAt: thread.latestRun?.completedAt ?? null,
     });
   const resolved: Omit<TabStatus, "needsYou"> | null = woke
-    ? { kind: "woke", label: "Woke" }
-    : base?.kind === "working" && pill?.label === "Working" && thread.goal?.status === "active"
-      ? { kind: "working", label: "Goal" }
+    ? { kind: "woke", label: msg("Woke") }
+    : base?.kind === "working" && pill?.label === msg("Working") && thread.goal?.status === "active"
+      ? { kind: "working", label: msg("Goal") }
       : base;
-  if (resolved !== null) return { ...resolved, needsYou: NEEDS_YOU_KINDS.has(resolved.kind) };
+  if (resolved !== null) {
+    return {
+      kind: resolved.kind,
+      label: resolve(resolved.label),
+      needsYou: NEEDS_YOU_KINDS.has(resolved.kind),
+    };
+  }
   return thread.latestRun?.status === "failed"
-    ? { kind: "failed", label: "Failed", needsYou: false }
+    ? { kind: "failed", label: resolve(msg("Failed")), needsYou: false }
     : null;
 }
 
@@ -255,7 +265,10 @@ export function buildWorkspaceSidebarModel(input: {
   readonly now?: string;
   /** Changes when the caller's clocks tick, so a memoizing caller rebuilds. Not read. */
   readonly clockKey?: string;
+  /** Resolves status labels; components pass `useMessages()` so a language switch rebuilds. */
+  readonly resolve?: MessageResolver;
 }): WorkspaceSidebarModel {
+  const resolve = input.resolve ?? m;
   const now = input.now ?? new Date().toISOString();
   const projects = input.projects.filter((project) => !project.archived);
   const projectByMember = new Map<string, SidebarProjectSnapshot>();
@@ -278,7 +291,7 @@ export function buildWorkspaceSidebarModel(input: {
       key,
       thread,
       section: resolveTabSection(thread, now),
-      status: resolveTabStatus(thread, lastVisitedAt, now),
+      status: resolveTabStatus(thread, lastVisitedAt, now, resolve),
     });
     tabsByProject.set(project.projectKey, tabs);
   }
