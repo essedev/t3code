@@ -113,6 +113,11 @@ if ! grep -qsF "## $version (" fork/changelog/*.md; then
   rm -f "$entry_file"
   git add "$month_file"
   git commit -q -m "docs(fork): changelog for $version"
+  # The pre-commit hook runs vp, which stages the local @pnpm/exe lockfile entry into the commit.
+  if git show --name-only --format= HEAD | grep -qx pnpm-lock.yaml; then
+    git checkout "$base_tag" -- pnpm-lock.yaml
+    git commit -q --amend --no-edit --no-verify
+  fi
 fi
 echo "$notes"
 
