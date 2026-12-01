@@ -14,6 +14,7 @@ import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { InlineButton } from "../ui/button";
 import { useMcpSignInDialog } from "./McpSignInDialog";
+import { useMcpSignInFinishedInBrowser } from "../../fork/mcp/useMcpSignInFinishedInBrowser";
 
 const stopRowToggle = (event: KeyboardEvent<HTMLElement>) => event.stopPropagation();
 

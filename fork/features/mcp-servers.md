@@ -23,7 +23,14 @@ Other agents have no `mcpServers` runtime: the panel says the agent can't show i
   config from disk for all loaded threads and applies it on each thread's next turn: not a
   reconnect of one server, and untested against the servers T3 Code passes per thread, so the
   panel does not offer it. The app-server has no per-server toggle.
-- Sign in reuses upstream's MCP sign-in (`McpSignInAction`).
+- Sign in reuses upstream's MCP sign-in (`McpSignInAction`). The panel rereads the list when a
+  server's sign-in finishes and whenever the window regains focus, so a server turns green without
+  Refresh.
+- Upstream's sign-in asks for the address the browser lands on, because the agent may run on
+  another machine. When it runs on this one, its own callback already finished the sign-in:
+  `fork/mcp/useMcpSignInFinishedInBrowser.ts` tries a finish with a non-address on each return to
+  the window, which Claude and Codex accept only when their callback already took the sign-in, and
+  the dialog closes. Otherwise nothing changes and the dialog still waits for the address.
 
 ## Where
 

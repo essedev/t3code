@@ -14,7 +14,7 @@ import type {
 import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, useMessages } from "gt-react";
 import { RefreshCwIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { McpSignInAction } from "~/components/chat/McpSignInAction";
 import { Badge } from "~/components/ui/badge";
@@ -30,6 +30,7 @@ import {
 } from "~/components/ui/dialog";
 import { Spinner } from "~/components/ui/spinner";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "~/state/query";
+import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 
 import {
@@ -75,6 +76,12 @@ function McpServersContent({ target }: { readonly target: ForkMcpServersTarget }
   const query = useEnvironmentQuery(forkMcpServersList({ environmentId, input: { threadId } }), m);
   const update = useAtomCommand(forkMcpServersUpdate, { reportFailure: false });
   const canUpdate = useAtomValue(forkMcpServersUpdate.permissionAtom(environmentId));
+  const { refresh } = query;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a sign-in finished in the browser changes the agent's servers, so returning to the window rereads them
+  useEffect(() => {
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const result = query.data;
@@ -138,6 +145,7 @@ function McpServersContent({ target }: { readonly target: ForkMcpServersTarget }
                 busy={busy}
                 refreshing={query.isPending}
                 listedAt={query.dataUpdatedAt}
+                onSignedIn={refresh}
                 onAction={(action) => void act(server.name, action)}
               />
             ))}
@@ -172,6 +180,8 @@ function McpServerRow(props: {
   readonly busy: string | null;
   readonly refreshing: boolean;
   readonly listedAt: number;
+  /** Rereads the list once this server's sign-in finishes. */
+  readonly onSignedIn: () => void;
   readonly onAction: (action: ForkMcpServerAction) => void;
 }) {
   const { server, capabilities, canUpdate, busy } = props;
@@ -179,6 +189,19 @@ function McpServerRow(props: {
   const disabled = busy !== null || props.refreshing;
   const actionable = canUpdate && server.ownedByT3 !== true;
   const fromClaudeAi = server.source === CLAUDE_AI_SOURCE;
+  const { onSignedIn } = props;
+  const signedIn = useAtomValue(
+    threadEnvironment.mcpSignedInAtom(props.environmentId, {
+      threadId: props.threadId,
+      server: server.name,
+      noticeAt: props.listedAt,
+    }),
+  );
+  const awaitingReread = signedIn && server.status === "needs-auth";
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a sign-in finished here or from the chat notice; the agent's list is the source of the new state
+  useEffect(() => {
+    if (awaitingReread) onSignedIn();
+  }, [awaitingReread, onSignedIn]);
   const statusLabel = {
     connected: gt("Connected", { $context: "MCP server status" }),
     failed: gt("Failed", { $context: "MCP server status" }),
