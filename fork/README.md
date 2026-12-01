@@ -163,7 +163,8 @@ there. They work again from the next release that takes an upstream version.
   writes it and stages it into whatever is being committed. `release.sh` then refuses it as an
   unlisted upstream file. After a commit, check `git show --stat HEAD`; if the lockfile is there,
   `git checkout v0.1.13 -- pnpm-lock.yaml` (the upstream base) and amend with `--no-verify`, the
-  one case where the hook is skipped. Never add the lockfile to the differences table.
+  one case where the hook is skipped; `release.sh` does the same for its changelog commit. Never add
+  the lockfile to the differences table.
 - Builds are self-signed, not notarized: they run because a local build has no quarantine flag.
   A DMG downloaded through a browser needs `xattr -dr com.apple.quarantine` on the app once.
   In-browser passkeys need Apple's provisioning profile and stay disabled.
