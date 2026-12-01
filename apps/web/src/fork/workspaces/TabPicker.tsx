@@ -4,6 +4,7 @@
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
+import { msg, useGT } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -120,6 +121,7 @@ function TabPickerItem(props: {
   readonly workspaceName: string | null;
   readonly onOpened?: () => void;
 }) {
+  const gt = useGT();
   const { tab, kind } = props;
   const { openThread } = useWorkspaceNavigation();
   const { unsnoozeThread, unsettleThread } = useThreadActions();
@@ -140,13 +142,14 @@ function TabPickerItem(props: {
   const action =
     kind === "snoozed"
       ? {
-          label: "Wake",
-          run: () => reportThreadAction("Failed to wake thread", () => unsnoozeThread(ref)),
+          label: gt("Wake", { $context: "verb, wakes a snoozed thread" }),
+          run: () => reportThreadAction(msg("Failed to wake thread"), () => unsnoozeThread(ref)),
         }
       : kind === "settled"
         ? {
-            label: "Un-settle",
-            run: () => reportThreadAction("Failed to un-settle thread", () => unsettleThread(ref)),
+            label: gt("Un-settle"),
+            run: () =>
+              reportThreadAction(msg("Failed to un-settle thread"), () => unsettleThread(ref)),
           }
         : null;
   return (
@@ -162,7 +165,7 @@ function TabPickerItem(props: {
         <StatusIcon status={tab.status} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{tab.thread.title || "Untitled thread"}</span>
+        <span className="truncate">{tab.thread.title || gt("Untitled thread")}</span>
         {detail ? <span className="truncate text-xs text-muted-foreground">{detail}</span> : null}
       </span>
       {hasUnsentDraft ? <DraftIndicator /> : null}
