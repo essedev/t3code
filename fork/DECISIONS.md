@@ -104,3 +104,17 @@ migration, so the database stays readable by the official app (#6). Rejected: a 
 of the side chat into a new thread, which duplicates the conversation, passes the provider context
 as a summary when the provider cannot fork natively, and leaves the copy pointing at a hidden
 parent. Detail: `features/side-chat-promotion.md`.
+
+## 11. MCP forms are asked as questions, in upstream's adapters, as a candidate for upstream
+
+Status: active (2026-12-01)
+
+Claude and Codex cancelled any MCP elicitation the approval card could not fill, so a server's
+confirmation with a yes/no field (Nexus before a delete) failed as if the user had refused. The
+fork asks such a form as user input questions with the parser the ACP providers already use, so
+all providers ask the same form the same way. The hook sits inside each adapter's elicitation
+handler, the only place that holds the turn and the pending request, so it breaks #8's mount-point
+rule like #10; the code is written as an upstream change. Rejected: filling a lone boolean as
+true on Approve, which would answer a question the user never saw, and changing Nexus to a
+string choice the card can fill, which fixes one server and leaves every other form cancelled.
+Detail: `features/mcp-confirmations.md`.
