@@ -56,6 +56,7 @@ import {
   mcpElicitationQuestionForm,
   type McpElicitationQuestionForm,
 } from "../../provider/forkMcpElicitationForm.ts";
+import { makeClaudeMcpServers } from "../../provider/forkMcpServers.ts";
 import {
   type CanUseTool,
   type ElicitationRequest,
@@ -992,6 +993,11 @@ export interface ClaudeAgentSdkQuerySession {
   }) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
   readonly reconnectMcpServer: (
     server: string,
+  ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
+  /** The fork's MCP panel; optional so query doubles need not stub it. */
+  readonly toggleMcpServer?: (
+    server: string,
+    enabled: boolean,
   ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
   /** Runs an MCP tool without a model turn and returns the server's raw `CallToolResult`. */
   readonly callMcpTool: (input: {
@@ -2432,6 +2438,11 @@ export const layerQueryRunner: Layer.Layer<
           Effect.tryPromise({
             try: () => queryRuntime.reconnectMcpServer(server),
             catch: (cause) => queryRunnerError(cause, "reconnectMcpServer"),
+          }),
+        toggleMcpServer: (server, enabled) =>
+          Effect.tryPromise({
+            try: () => queryRuntime.toggleMcpServer(server, enabled),
+            catch: (cause) => queryRunnerError(cause, "toggleMcpServer"),
           }),
         callMcpTool: (call) =>
           Effect.tryPromise({
@@ -17452,6 +17463,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             );
             if (live === undefined) return;
             yield* applySessionTitle(live.query, live.nativeThreadId, title);
+          }),
+          mcpServers: makeClaudeMcpServers({
+            driver: CLAUDE_PROVIDER,
+            ownServers: new Set([CLAUDE_T3_MCP_SERVER]),
+            liveQuery: liveQueryForThread,
           }),
           mcpSignIn: {
             start: Effect.fn("ClaudeAdapterV2.mcpSignIn.start")(function* ({

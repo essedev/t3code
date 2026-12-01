@@ -144,6 +144,7 @@ import {
   mcpElicitationQuestionForm,
   withoutFormDefaults,
 } from "../../provider/forkMcpElicitationForm.ts";
+import { makeCodexMcpServers } from "../../provider/forkMcpServers.ts";
 import {
   codexHomeLaunchArgs,
   materializeCodexShadowHome,
@@ -10531,6 +10532,28 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             ),
           ),
           mcpApps,
+          mcpServers: makeCodexMcpServers({
+            driver: CODEX_PROVIDER,
+            ownServers: CODEX_T3_MCP_SERVERS,
+            listPage: Effect.fn("CodexAdapterV2.mcpServers.listPage")(
+              function* (providerThread, cursor) {
+                const threadId = yield* getNativeThreadId(providerThread);
+                return yield* ensureInitialized.pipe(
+                  Effect.andThen(
+                    withLoadedThread(
+                      providerThread,
+                      threadId,
+                      client.request("mcpServerStatus/list", {
+                        threadId,
+                        detail: "toolsAndAuthOnly",
+                        cursor,
+                      }),
+                    ),
+                  ),
+                );
+              },
+            ),
+          }),
           mcpSignIn: {
             // Codex reconnects every loaded thread's servers from their config, the thread-level
             // gateway entries included.

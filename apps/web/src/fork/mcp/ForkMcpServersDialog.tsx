@@ -1,0 +1,252 @@
+/**
+ * The fork's MCP panel: the MCP servers of a thread's agent session, with Reconnect, Turn on/off
+ * and Sign in where the agent supports them. Mounted once in the chat layout.
+ */
+import type {
+  EnvironmentId,
+  ForkMcpServer,
+  ForkMcpServerAction,
+  ForkMcpServerCapabilities,
+  ForkMcpServerStatus,
+  ProviderThreadId,
+  ThreadId,
+} from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { T, useGT, useMessages } from "gt-react";
+import { RefreshCwIcon } from "lucide-react";
+import { useState } from "react";
+
+import { McpSignInAction } from "~/components/chat/McpSignInAction";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "~/components/ui/dialog";
+import { Spinner } from "~/components/ui/spinner";
+import { formatEnvironmentQueryError, useEnvironmentQuery } from "~/state/query";
+import { useAtomCommand } from "~/state/use-atom-command";
+
+import {
+  closeForkMcpServers,
+  forkMcpServersList,
+  forkMcpServersUpdate,
+  useForkMcpServersStore,
+  type ForkMcpServersTarget,
+} from "./forkMcpServersState";
+
+// Claude reports every claude.ai connector; those sign in on claude.ai, not through the agent.
+const CLAUDE_AI_SOURCE = "claudeai";
+
+const STATUS_BADGE = {
+  connected: "success",
+  failed: "error",
+  "needs-auth": "warning",
+  pending: "info",
+  disabled: "outline",
+} as const satisfies Record<ForkMcpServerStatus, string>;
+
+export function ForkMcpServersDialog() {
+  const target = useForkMcpServersStore((state) => state.target);
+  return (
+    <Dialog
+      open={target !== null}
+      onOpenChange={(open) => {
+        if (!open) closeForkMcpServers();
+      }}
+    >
+      <DialogPopup>
+        {target === null ? null : (
+          <McpServersContent key={`${target.environmentId}:${target.threadId}`} target={target} />
+        )}
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+function McpServersContent({ target }: { readonly target: ForkMcpServersTarget }) {
+  const m = useMessages();
+  const { environmentId, threadId } = target;
+  const query = useEnvironmentQuery(forkMcpServersList({ environmentId, input: { threadId } }), m);
+  const update = useAtomCommand(forkMcpServersUpdate, { reportFailure: false });
+  const canUpdate = useAtomValue(forkMcpServersUpdate.permissionAtom(environmentId));
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const result = query.data;
+
+  const act = async (server: string, action: ForkMcpServerAction) => {
+    setBusy(server);
+    setActionError(null);
+    const outcome = await update({ environmentId, input: { threadId, server, action } });
+    if (outcome._tag === "Failure") {
+      setActionError(formatEnvironmentQueryError(outcome.cause, m));
+    }
+    // Refresh first: the rows stay disabled while the reread is pending.
+    query.refresh();
+    setBusy(null);
+  };
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>
+          <T>MCP servers</T>
+        </DialogTitle>
+        <DialogDescription>
+          <T>The MCP servers of this thread's agent session.</T>
+        </DialogDescription>
+      </DialogHeader>
+      <DialogPanel>
+        {result === null ? (
+          query.error === null ? (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Spinner size="sm" tone="muted" />
+              <T>Asking the agent for its MCP servers…</T>
+            </p>
+          ) : null
+        ) : result.state === "no-session" ? (
+          <p className="text-sm text-muted-foreground">
+            <T>
+              The agent isn't running in this thread. Send a message to start it, then open this
+              again.
+            </T>
+          </p>
+        ) : result.state === "unsupported" ? (
+          <p className="text-sm text-muted-foreground">
+            <T>This agent can't show its MCP servers in T3 Code.</T>
+          </p>
+        ) : result.servers.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            <T>This agent session has no MCP servers.</T>
+          </p>
+        ) : (
+          <ul className="grid gap-1">
+            {result.servers.map((server) => (
+              <McpServerRow
+                key={server.name}
+                server={server}
+                environmentId={environmentId}
+                threadId={threadId}
+                providerThreadId={result.providerThreadId}
+                capabilities={result.capabilities}
+                canUpdate={canUpdate}
+                busy={busy}
+                refreshing={query.isPending}
+                listedAt={query.dataUpdatedAt}
+                onAction={(action) => void act(server.name, action)}
+              />
+            ))}
+          </ul>
+        )}
+        {query.error !== null || actionError !== null ? (
+          <p role="alert" className="mt-3 text-sm text-destructive-foreground">
+            {actionError ?? query.error}
+          </p>
+        ) : null}
+      </DialogPanel>
+      <DialogFooter variant="bare">
+        <Button variant="outline" disabled={query.isPending} onClick={query.refresh}>
+          {query.isPending ? <Spinner /> : <RefreshCwIcon aria-hidden />}
+          <T>Refresh</T>
+        </Button>
+        <Button variant="outline" onClick={closeForkMcpServers}>
+          <T>Close</T>
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+function McpServerRow(props: {
+  readonly server: ForkMcpServer;
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly providerThreadId: ProviderThreadId | null;
+  readonly capabilities: ForkMcpServerCapabilities;
+  readonly canUpdate: boolean;
+  readonly busy: string | null;
+  readonly refreshing: boolean;
+  readonly listedAt: number;
+  readonly onAction: (action: ForkMcpServerAction) => void;
+}) {
+  const { server, capabilities, canUpdate, busy } = props;
+  const gt = useGT();
+  const disabled = busy !== null || props.refreshing;
+  const actionable = canUpdate && server.ownedByT3 !== true;
+  const fromClaudeAi = server.source === CLAUDE_AI_SOURCE;
+  const statusLabel = {
+    connected: gt("Connected", { $context: "MCP server status" }),
+    failed: gt("Failed", { $context: "MCP server status" }),
+    "needs-auth": gt("Needs sign-in", { $context: "MCP server status" }),
+    pending: gt("Connecting", { $context: "MCP server status" }),
+    disabled: gt("Off", { $context: "MCP server status" }),
+  }[server.status];
+
+  return (
+    <li className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-md py-2">
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-medium">{server.name}</span>
+          <Badge variant={STATUS_BADGE[server.status]}>{statusLabel}</Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {server.toolCount !== undefined
+            ? gt("{count, plural, one {{count} tool} other {{count} tools}}", {
+                count: server.toolCount,
+              })
+            : null}
+          {server.toolCount !== undefined && server.source !== undefined ? " · " : null}
+          {fromClaudeAi ? "claude.ai" : (server.source ?? null)}
+        </p>
+        {server.error !== undefined ? (
+          <p className="text-xs break-words text-destructive-foreground">{server.error}</p>
+        ) : null}
+        {server.status === "needs-auth" && fromClaudeAi ? (
+          <p className="text-xs text-muted-foreground">
+            <T>Connect it on claude.ai, then reconnect it here.</T>
+          </p>
+        ) : null}
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        {busy === server.name ? <Spinner size="sm" tone="muted" /> : null}
+        {server.status === "needs-auth" &&
+        !fromClaudeAi &&
+        capabilities.signIn &&
+        props.providerThreadId !== null ? (
+          <McpSignInAction
+            environmentId={props.environmentId}
+            threadId={props.threadId}
+            providerThreadId={props.providerThreadId}
+            server={server.name}
+            noticeAt={props.listedAt}
+          />
+        ) : null}
+        {actionable && capabilities.reconnect && server.status !== "disabled" ? (
+          <Button
+            variant="ghost"
+            size="compact"
+            disabled={disabled}
+            onClick={() => props.onAction("reconnect")}
+          >
+            <T>Reconnect</T>
+          </Button>
+        ) : null}
+        {actionable && capabilities.toggle ? (
+          <Button
+            variant="ghost"
+            size="compact"
+            disabled={disabled}
+            onClick={() => props.onAction(server.status === "disabled" ? "enable" : "disable")}
+          >
+            {server.status === "disabled" ? <T>Turn on</T> : <T>Turn off</T>}
+          </Button>
+        ) : null}
+      </div>
+    </li>
+  );
+}

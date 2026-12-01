@@ -200,6 +200,12 @@ import {
   ReviewDiffPreviewResult,
 } from "./review.ts";
 import { KeybindingsConfigError } from "./keybindings.ts";
+import {
+  ForkMcpServersError,
+  ForkMcpServersListInput,
+  ForkMcpServersResult,
+  ForkMcpServersUpdateInput,
+} from "./forkMcpServers.ts";
 import { OrchestrationSearchThreadsError } from "./threadSearch.ts";
 import {
   ProviderMcpSignInCompleteInput,
@@ -559,6 +565,8 @@ export const WS_METHODS = {
   mcpGatewaySignInComplete: "mcpGateway.signIn.complete",
   mcpGatewaySignOut: "mcpGateway.signOut",
   providerMcpSignInComplete: "provider.mcpSignIn.complete",
+  forkMcpServersList: "fork.mcpServers.list",
+  forkMcpServersUpdate: "fork.mcpServers.update",
   providerAuthStart: "provider.auth.start",
   providerConsumeResetCredit: "provider.consumeResetCredit",
   providerAuthComplete: "provider.auth.complete",
@@ -2007,6 +2015,18 @@ const WsMcpGatewaySignOutRpc = Rpc.make(WS_METHODS.mcpGatewaySignOut, {
   error: Schema.Union([ProviderMcpSignInError, EnvironmentAuthorizationError]),
 });
 
+const WsForkMcpServersListRpc = Rpc.make(WS_METHODS.forkMcpServersList, {
+  payload: ForkMcpServersListInput,
+  success: ForkMcpServersResult,
+  error: Schema.Union([ForkMcpServersError, EnvironmentAuthorizationError]),
+});
+
+const WsForkMcpServersUpdateRpc = Rpc.make(WS_METHODS.forkMcpServersUpdate, {
+  payload: ForkMcpServersUpdateInput,
+  success: ForkMcpServersResult,
+  error: Schema.Union([ForkMcpServersError, EnvironmentAuthorizationError]),
+});
+
 const WsSubscribeVcsBranchRpc = Rpc.make(WS_METHODS.subscribeVcsBranch, {
   payload: VcsStatusInput,
   success: VcsBranchStatus,
@@ -2893,6 +2913,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsMcpGatewaySignInStartRpc,
   WsMcpGatewaySignInCompleteRpc,
   WsMcpGatewaySignOutRpc,
+  WsForkMcpServersListRpc,
+  WsForkMcpServersUpdateRpc,
   WsSubscribeVcsStatusRpc,
   WsSubscribeVcsBranchRpc,
   WsVcsRefreshBranchRpc,

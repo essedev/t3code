@@ -53,6 +53,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.mcpGatewaySignInStart]: "provider",
   [WS_METHODS.mcpGatewaySignInComplete]: "provider",
   [WS_METHODS.mcpGatewaySignOut]: "provider",
+  [WS_METHODS.forkMcpServersList]: "provider",
+  [WS_METHODS.forkMcpServersUpdate]: "provider",
   [WS_METHODS.chatGptReconnectProfile]: "provider",
   [WS_METHODS.chatGptImportProfile]: "provider",
   [WS_METHODS.chatGptHandoffSubscribe]: "provider",
