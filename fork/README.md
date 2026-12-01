@@ -25,6 +25,13 @@ fork adds need no row: they cannot conflict, and they carry "fork" in their path
 file lacks "fork" in its path.
 
 - `apps/desktop/src/boot.ts`: telemetry and OpenTelemetry export off by default (DECISIONS #5).
+- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: asks an MCP form the approval
+  card cannot fill through `forkMcpElicitationForm.ts`
+  ([MCP confirmations](features/mcp-confirmations.md), DECISIONS #11).
+- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts`: that form, asked and answered.
+- `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: the same for Codex; its user input
+  artifacts take questions already in T3's shape.
+- `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.test.ts`: that form in Full access.
 - `apps/server/src/environment/ServerEnvironment.ts`: advertises `sideChatPromotion`
   ([side chat promotion](features/side-chat-promotion.md), DECISIONS #10).
 - `apps/server/src/orchestration-v2/Orchestrator.ts`: the `thread.side-chat.promote` command and

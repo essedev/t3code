@@ -8675,23 +8675,84 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       }).pipe(Effect.scoped, Effect.provide(testLayer)),
     );
 
-    it.effect("cancels URL and value forms without a card", () =>
+    it.effect("cancels URL forms without a card", () =>
       Effect.gen(function* () {
         const { elicit, runtimeRequests } = yield* startElicitationTurn();
-        for (const request of [
-          { ...approvalOnly, mode: "url", url: "https://example.com/auth" },
-          {
-            ...approvalOnly,
-            requestedSchema: {
-              type: "object",
-              properties: { reason: { type: "string" } },
-              required: ["reason"],
-            },
-          },
-        ] satisfies ReadonlyArray<ElicitationRequest>) {
-          assert.deepEqual(yield* Fiber.join(yield* elicit(request)), { action: "cancel" });
-        }
+        const request = {
+          ...approvalOnly,
+          mode: "url",
+          url: "https://example.com/auth",
+        } satisfies ElicitationRequest;
+        assert.deepEqual(yield* Fiber.join(yield* elicit(request)), { action: "cancel" });
         assert.isEmpty(runtimeRequests());
+      }).pipe(Effect.scoped, Effect.provide(testLayer)),
+    );
+
+    // A confirmation with a required yes/no field, as Nexus asks before deleting.
+    const confirmation: ElicitationRequest = {
+      serverName: "nexus",
+      message: "Delete 80 transcriptions?",
+      mode: "form",
+      requestedSchema: {
+        type: "object",
+        properties: {
+          confirmed: {
+            type: "boolean",
+            title: "Confirm?",
+            description: "Yes runs the operation, no cancels it.",
+          },
+        },
+        required: ["confirmed"],
+      },
+    };
+
+    it.effect("asks a form the card cannot fill and replies with its answers", () =>
+      Effect.gen(function* () {
+        const { harness, elicit, awaitCard } = yield* startElicitationTurn();
+        const answer = yield* elicit(confirmation);
+        const request = yield* awaitCard(1);
+        assert.equal(request.kind, "user_input");
+        const card = harness.events.findLast(
+          (event) =>
+            event.type === "turn_item.updated" && event.turnItem.type === "user_input_request",
+        );
+        assert.deepEqual(
+          card?.type === "turn_item.updated" && card.turnItem.type === "user_input_request"
+            ? card.turnItem.questions.map(({ id, header, question, options }) => ({
+                id,
+                header,
+                question,
+                options: options.map(({ label, value }) => ({ label, value })),
+              }))
+            : [],
+          [
+            {
+              id: "confirmed",
+              header: "Confirm?",
+              question: "Delete 80 transcriptions?\n\nYes runs the operation, no cancels it.",
+              options: [
+                { label: "Yes", value: "Yes" },
+                { label: "No", value: "No" },
+              ],
+            },
+          ],
+        );
+        assert.isUndefined(answer.pollUnsafe());
+
+        yield* harness.runtime.respondToRuntimeRequest({
+          requestId: request.id,
+          answers: { confirmed: "Yes" },
+        });
+        assert.deepEqual(yield* Fiber.join(answer), {
+          action: "accept",
+          content: { confirmed: true },
+        });
+
+        // Without an answer to a required field the reply cannot be built, so it is no reply.
+        const unanswered = yield* elicit(confirmation);
+        const second = yield* awaitCard(2);
+        yield* harness.runtime.respondToRuntimeRequest({ requestId: second.id, answers: {} });
+        assert.deepEqual(yield* Fiber.join(unanswered), { action: "cancel" });
       }).pipe(Effect.scoped, Effect.provide(testLayer)),
     );
 
