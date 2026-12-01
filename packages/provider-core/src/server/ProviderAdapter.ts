@@ -48,6 +48,10 @@ import type {
   ProviderSelectionTransitionPlan,
 } from "./selectionTransition.ts";
 
+import type { ProviderAdapterV2McpServers } from "./forkMcpServers.ts";
+
+export type { ProviderAdapterV2McpServers };
+
 /** The folders of a multi-folder thread besides `cwd`. Single-folder threads omit it. */
 export const ProviderAdapterV2RuntimeWorkspace = Schema.Struct({
   folders: Schema.Array(
@@ -884,6 +888,8 @@ export interface ProviderAdapterV2SessionRuntime {
   readonly mcpApps?: ProviderAdapterV2McpApps;
   /** Absent when the agent has no way to sign an MCP server in. */
   readonly mcpSignIn?: ProviderAdapterV2McpSignIn;
+  /** The fork's MCP panel; absent when the agent cannot list its MCP servers. */
+  readonly mcpServers?: ProviderAdapterV2McpServers;
   readonly rollbackThread: (
     input: ProviderAdapterV2RollbackThreadInput,
   ) => Effect.Effect<ProviderAdapterV2ThreadSnapshot, ProviderAdapterV2Error>;

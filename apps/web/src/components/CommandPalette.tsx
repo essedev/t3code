@@ -258,6 +258,7 @@ import {
   sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
+import { useForkMcpServersPaletteItem } from "../fork/mcp/useForkMcpServersPaletteItem";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -786,6 +787,7 @@ function OpenCommandPaletteDialog(props: {
     currentProjectId,
   );
   const currentProjectCwd = currentProject?.workspaceRoot ?? null;
+  const forkMcpServersItem = useForkMcpServersPaletteItem(activeThread);
   const currentThreadActionItems = useCommandPaletteThreadActions({
     threadRef: activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
     projectCwd: currentProjectCwd,
@@ -1584,6 +1586,8 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  if (forkMcpServersItem !== null) actionItems.push(forkMcpServersItem);
 
   if (activeThread !== null) {
     const thread = activeThread;

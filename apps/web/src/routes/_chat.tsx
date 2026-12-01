@@ -9,6 +9,7 @@ import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 import { ForkStyles } from "../fork/ForkStyles";
+import { ForkMcpServersDialog } from "../fork/mcp/ForkMcpServersDialog";
 
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
@@ -16,6 +17,7 @@ function ChatRouteLayout() {
   return (
     <>
       <ForkStyles />
+      <ForkMcpServersDialog />
       {shownTarget?.kind === "server" && !modalOpen ? (
         <ThreadLinkPrompt threadRef={shownTarget.threadRef} />
       ) : null}
