@@ -159,6 +159,11 @@ there. They work again from the next release that takes an upstream version.
   other with Cmd+Q; closing the window leaves it running and the second app exits silently.
 - Never install a fork release older than the official build that last ran on `~/.t3`: an older
   build lacks the newer database migrations. Back up `~/.t3/userdata` before switching.
+- The local pnpm records `@pnpm/exe` in `pnpm-lock.yaml`, and the pre-commit hook runs `vp`, which
+  writes it and stages it into whatever is being committed. `release.sh` then refuses it as an
+  unlisted upstream file. After a commit, check `git show --stat HEAD`; if the lockfile is there,
+  `git checkout v0.1.13 -- pnpm-lock.yaml` (the upstream base) and amend with `--no-verify`, the
+  one case where the hook is skipped. Never add the lockfile to the differences table.
 - Builds are self-signed, not notarized: they run because a local build has no quarantine flag.
   A DMG downloaded through a browser needs `xattr -dr com.apple.quarantine` on the app once.
   In-browser passkeys need Apple's provisioning profile and stay disabled.
