@@ -24,3 +24,10 @@ body:has([data-thread-tab-strip]) [data-side-chat-pane] > div:first-child {
   height: 2rem;
   padding-bottom: 0.25rem;
 }
+
+/* Room under the last of the agent's notices ("needs a sign-in"): above them sit the reply's hidden
+   copy bar and its padding, so without this they hug the next message. Only the last work row of a
+   run keeps its own `pb-2`. */
+[data-timeline-row-kind="work"] > .pb-2:has([data-v2-item-type="system_notice"]) {
+  padding-bottom: 1.5rem;
+}
