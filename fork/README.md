@@ -59,6 +59,9 @@ file lacks "fork" in its path.
 - `apps/web/src/components/CommandPalette.tsx`: the "Show MCP servers" row from `fork/mcp/`.
 - `apps/web/src/components/chat/ChatComposer.tsx`: `/mcp` opens the MCP panel.
 - `apps/web/src/components/chat/MarkdownFileLink.tsx`: the menu item of that action.
+- `apps/web/src/components/chat/McpSignInAction.tsx`: mounts `fork/mcp/useMcpSignInFinishedInBrowser.ts`,
+  which closes the dialog when the browser already finished the sign-in
+  ([MCP servers](features/mcp-servers.md)).
 - `apps/web/src/components/chat/MessagesTimeline.logic.ts`: the viewed-images row carries each
   image's saved copy from `fork/viewedImages.ts`.
 - `apps/web/src/components/chat/SideThreadPane.tsx`: mounts `fork/SideChatPromotion.tsx` (the "Make

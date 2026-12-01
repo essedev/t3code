@@ -21,6 +21,7 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { toastManager } from "../ui/toast";
+import { useMcpSignInFinishedInBrowser } from "../../fork/mcp/useMcpSignInFinishedInBrowser";
 
 type SignIn =
   | { readonly phase: "starting" }
@@ -61,6 +62,14 @@ export function McpSignInAction({
   const [callbackUrl, setCallbackUrl] = useState("");
   // Counts attempts, so a result that lands after a close or a restart changes nothing.
   const attempt = useRef(0);
+  useMcpSignInFinishedInBrowser({
+    environmentId,
+    threadId,
+    providerThreadId,
+    server,
+    waiting: allowed && signIn?.phase === "ready",
+    onFinished: () => done(),
+  });
   if (!allowed) return null;
 
   const input = { threadId, providerThreadId, server };
