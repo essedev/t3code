@@ -9,8 +9,10 @@ import {
 import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
+import { msg } from "gt-react";
 
 import { canUseMarkdownFileShellActions } from "~/components/chat/MarkdownFileLink.logic";
+import { m } from "~/i18n/messages";
 import { toastManager } from "~/components/ui/toast";
 import { useRemoteOpenResolution } from "~/remoteOpen";
 import { serverEnvironment } from "~/state/server";
@@ -18,8 +20,8 @@ import { useEnvironmentScope } from "~/state/session";
 import { shellEnvironment } from "~/state/shell";
 import { useAtomCommand } from "~/state/use-atom-command";
 
-/** Menu label of the action, the same in every menu. */
-export const OPEN_IN_SYSTEM_BROWSER_LABEL = "Open in system browser";
+/** Menu label of the action, the same in every menu; resolve it with `m()` or `useMessages()`. */
+export const OPEN_IN_SYSTEM_BROWSER_LABEL = msg("Open in system browser");
 
 // Derived to a boolean so every chat message does not re-render on each server config change.
 const macEnvironmentAtom = Atom.family((environmentId: EnvironmentId | null) =>
@@ -33,7 +35,7 @@ const macEnvironmentAtom = Atom.family((environmentId: EnvironmentId | null) =>
 );
 
 function failureMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : "An error occurred.";
+  return cause instanceof Error ? cause.message : m(msg("An error occurred."));
 }
 
 /** Whether this client can use the action, and the action itself with its failure toast. */
@@ -48,7 +50,7 @@ export function useSystemBrowser(environmentId: EnvironmentId | null) {
     const showFailure = (cause: unknown) =>
       toastManager.add({
         type: "error",
-        title: "Could not open in system browser",
+        title: m(msg("Could not open in system browser")),
         description: failureMessage(cause),
       });
     try {

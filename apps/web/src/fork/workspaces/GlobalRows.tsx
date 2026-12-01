@@ -5,6 +5,7 @@
  */
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
 import { AlarmClockIcon, BellDotIcon, CheckCheckIcon } from "lucide-react";
+import { useGT } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { CommandItem } from "../../components/ui/command";
@@ -27,6 +28,7 @@ const SETTLED_PAGE_SIZE = 25;
 
 /** The three rows, each opening a searchable list to the right of the sidebar. */
 export function GlobalRows(props: { readonly model: WorkspaceSidebarModel }) {
+  const gt = useGT();
   const { model } = props;
   const threads = useQuietThreadShells();
   const [settledOpen, setSettledOpen] = useState(false);
@@ -56,28 +58,28 @@ export function GlobalRows(props: { readonly model: WorkspaceSidebarModel }) {
     <div className="flex flex-col gap-0.5 border-t border-sidebar-border/70 px-(--sidebar-content-inset) py-1.5">
       <GlobalRow
         icon={<BellDotIcon />}
-        label="Needs you"
+        label={gt("Needs you")}
         count={model.needsYou.length}
         highlight={model.needsYou.length > 0}
       >
         {(close) => (
           <LocalTabPicker
-            label="Needs you"
+            label={gt("Needs you")}
             sections={[{ kind: "needs-you", tabs: model.needsYou }]}
-            placeholder="Search threads that need you…"
-            emptyLabel="Nothing waits on you."
+            placeholder={gt("Search threads that need you…")}
+            emptyLabel={gt("Nothing waits on you.")}
             workspaceNameOf={workspaceNameOf}
             onOpened={close}
           />
         )}
       </GlobalRow>
-      <GlobalRow icon={<AlarmClockIcon />} label="Snoozed" count={model.snoozed.length}>
+      <GlobalRow icon={<AlarmClockIcon />} label={gt("Snoozed")} count={model.snoozed.length}>
         {(close) => (
           <LocalTabPicker
-            label="Snoozed"
+            label={gt("Snoozed")}
             sections={[{ kind: "snoozed", tabs: model.snoozed }]}
-            placeholder="Search snoozed threads…"
-            emptyLabel="No snoozed threads."
+            placeholder={gt("Search snoozed threads…")}
+            emptyLabel={gt("No snoozed threads.")}
             workspaceNameOf={workspaceNameOf}
             onOpened={close}
           />
@@ -85,7 +87,7 @@ export function GlobalRows(props: { readonly model: WorkspaceSidebarModel }) {
       </GlobalRow>
       <GlobalRow
         icon={<CheckCheckIcon />}
-        label="Settled"
+        label={gt("Settled")}
         count={settledCount}
         open={settledOpen}
         onOpenChange={(open) => {
@@ -127,6 +129,7 @@ function SettledPicker(props: {
   readonly workspaceNameOf: (tab: WorkspaceTab) => string | null;
   readonly onOpened: () => void;
 }) {
+  const gt = useGT();
   const [query, setQuery] = useState("");
   // Mounts the older settled threads that match, which the shell stream leaves out.
   const search = useThreadSearch(
@@ -149,37 +152,40 @@ function SettledPicker(props: {
   );
   return (
     <TabPicker
-      label="Settled"
+      label={gt("Settled")}
       sections={[{ kind: "settled", tabs }]}
       query={query}
       onQueryChange={setQuery}
-      placeholder="Search settled threads…"
+      placeholder={gt("Search settled threads…")}
       emptyLabel={
         searching
           ? search.isPending
-            ? "Searching…"
-            : "No settled thread matches."
+            ? gt("Searching…")
+            : gt("No settled thread matches.")
           : props.loading
-            ? "Loading…"
-            : "No settled threads."
+            ? gt("Loading…")
+            : gt("No settled threads.")
       }
       workspaceNameOf={props.workspaceNameOf}
       onOpened={props.onOpened}
       footer={
         searching ? (
           search.isPending && tabs.length > 0 ? (
-            status("Searching older threads…")
+            status(gt("Searching older threads…"))
           ) : null
         ) : props.failed ? (
           <CommandItem value="settled:retry" onClick={props.onRetry}>
-            Older threads did not load. Retry
+            {gt("Older threads did not load. Retry")}
           </CommandItem>
         ) : props.loading && tabs.length > 0 ? (
-          status("Loading…")
+          status(gt("Loading…"))
         ) : remaining > 0 ? (
           <CommandItem value="settled:more" onClick={props.onShowMore}>
             <span className="text-muted-foreground">
-              Show {Math.min(SETTLED_PAGE_SIZE, remaining)} more ({remaining} left)
+              {gt("Show {count} more ({remaining} left)", {
+                count: Math.min(SETTLED_PAGE_SIZE, remaining),
+                remaining,
+              })}
             </span>
           </CommandItem>
         ) : null

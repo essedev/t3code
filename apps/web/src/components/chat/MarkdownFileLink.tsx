@@ -13,6 +13,7 @@ import { FolderIcon } from "lucide-react";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
 import { OPEN_IN_SYSTEM_BROWSER_LABEL } from "../../fork/systemBrowser";
+import { m } from "../../i18n/messages";
 import { readLocalApi } from "../../localApi";
 import { cn } from "../../lib/utils";
 import { shouldOpenMarkdownFileLinkInEditor } from "../../markdown-links";
@@ -267,7 +268,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
             ? ([{ id: "open-in-browser", label: gt("Open in integrated browser") }] as const)
             : []),
           ...(onOpenInSystemBrowser
-            ? ([{ id: "open-in-system-browser", label: OPEN_IN_SYSTEM_BROWSER_LABEL }] as const)
+            ? ([{ id: "open-in-system-browser", label: m(OPEN_IN_SYSTEM_BROWSER_LABEL) }] as const)
             : []),
           ...(onReveal && revealLabel ? ([{ id: "reveal", label: revealLabel }] as const) : []),
           ...copyItems.map(({ id, label }) => ({ id, label })),

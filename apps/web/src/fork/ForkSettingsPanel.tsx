@@ -1,3 +1,4 @@
+import { T, useGT } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "../components/ui/button";
@@ -9,7 +10,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "../components/settings/settingsLayout";
-import { searchableSetting } from "../components/settings/settingsSearch";
+import { useSearchableSetting } from "../components/settings/settingsSearch";
 import { FORK_DEFAULT_CSS_BLOCKS, type CssBlock } from "./forkCss";
 import { setCustomCssDraft, useForkSettings, useUpdateForkSettings } from "./forkSettings";
 
@@ -17,9 +18,10 @@ const CUSTOM_CSS_SAVE_DELAY_MS = 600;
 
 /** Settings that exist only in the essedev/t3code fork. */
 export function ForkSettingsPanel() {
+  const gt = useGT();
   return (
     <SettingsPageContainer>
-      <SettingsSection id="fork" title="Fork">
+      <SettingsSection id="fork" title={gt("Fork")}>
         <WorkspaceSidebarRow />
         <CustomCssRow />
       </SettingsSection>
@@ -28,19 +30,23 @@ export function ForkSettingsPanel() {
 }
 
 function WorkspaceSidebarRow() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
   const { workspaceSidebarEnabled } = useForkSettings();
   const updateForkSettings = useUpdateForkSettings();
   return (
     <SettingsRow
       {...searchableSetting("fork-workspace-sidebar")}
-      description="List projects as workspaces in the sidebar, grouped as you like, and open their threads as tabs above the chat. Turn it off to get the standard sidebar back."
+      description={gt(
+        "List projects as workspaces in the sidebar, grouped as you like, and open their threads as tabs above the chat. Turn it off to get the standard sidebar back.",
+      )}
       control={
         <Switch
           checked={workspaceSidebarEnabled}
           onCheckedChange={(checked) =>
             updateForkSettings({ workspaceSidebarEnabled: Boolean(checked) })
           }
-          aria-label="Workspace sidebar"
+          aria-label={gt("Workspace sidebar")}
         />
       }
     />
@@ -48,6 +54,8 @@ function WorkspaceSidebarRow() {
 }
 
 function CustomCssRow() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
   const { customCss } = useForkSettings();
   const updateForkSettings = useUpdateForkSettings();
   const [draft, setDraft] = useState<string | null>(null);
@@ -79,11 +87,13 @@ function CustomCssRow() {
   return (
     <SettingsRow
       {...searchableSetting("fork-custom-css")}
-      description="The fork's defaults ship with each release; your CSS below applies after them, so a rule of yours wins. Changes show live as you type. If a rule breaks the layout, clear it here or remove `fork.customCss` from settings.json."
+      description={gt(
+        "The fork's defaults ship with each release; your CSS below applies after them and wins. Changes show live as you type. If a rule breaks the layout, clear it or remove `fork.customCss` from settings.json.",
+      )}
       resetAction={
         value !== "" ? (
           <SettingResetButton
-            label="custom CSS"
+            ariaLabel={gt("Reset custom CSS")}
             onClick={() => {
               setDraft(null);
               setCustomCssDraft(null);
@@ -96,7 +106,9 @@ function CustomCssRow() {
       <div className="mt-3 flex flex-col gap-2 pb-3.5">
         {FORK_DEFAULT_CSS_BLOCKS.length > 0 ? (
           <>
-            <h3 className="text-xs font-medium text-muted-foreground">Fork defaults</h3>
+            <h3 className="text-xs font-medium text-muted-foreground">
+              <T>Fork defaults</T>
+            </h3>
             <ul className="flex flex-col gap-2">
               {FORK_DEFAULT_CSS_BLOCKS.map((block) => (
                 <DefaultCssBlock
@@ -114,14 +126,17 @@ function CustomCssRow() {
                 />
               ))}
             </ul>
-            <h3 className="mt-2 text-xs font-medium text-muted-foreground">Your CSS</h3>
+            <h3 className="mt-2 text-xs font-medium text-muted-foreground">
+              <T>Your CSS</T>
+            </h3>
           </>
         ) : null}
         <Textarea
-          aria-label="Custom CSS"
+          aria-label={gt("Custom CSS")}
           rows={12}
           spellCheck={false}
           value={value}
+          // oxlint-disable-next-line t3code/no-untranslated-copy -- CSS example, not prose
           placeholder={"[data-thread-details-card] {\n  --glass-opacity: 100%;\n}"}
           onChange={(event) => {
             const css = event.target.value;
@@ -146,14 +161,15 @@ function DefaultCssBlock(props: {
   readonly copied: boolean;
   readonly onCopy: () => void;
 }) {
+  const gt = useGT();
   return (
     <li className="list-none rounded-lg border border-border bg-muted/40">
       <div className="flex items-center gap-2 px-3 pt-2">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {props.block.note ?? "No description."}
+          {props.block.note ?? gt("No description.")}
         </p>
         <Button size="xs" variant="outline" disabled={props.copied} onClick={props.onCopy}>
-          {props.copied ? "In your CSS" : "Copy to my CSS"}
+          {props.copied ? gt("In your CSS") : gt("Copy to my CSS")}
         </Button>
       </div>
       <pre className="overflow-x-auto px-3 pt-1.5 pb-2.5 font-mono text-xs text-foreground">
