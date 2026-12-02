@@ -148,9 +148,11 @@ grep -q "repo: t3code" "$app/Contents/Resources/app-update.yml" &&
   fail "the update feed does not point at $REPO_SLUG"
 
 git tag -a "$tag" -m "T3 Code fork $version"
+# main follows the upstream base, so diffs against the default branch show only the fork's work.
+git branch -f main "$base_tag"
 # Rebasing on a new upstream base rewrites the branch, so a plain push is rejected.
 # A failed push drops the local tag, or the next run would stop at "already released".
-git push --force-with-lease origin "$BRANCH" "$tag" ||
+git push --atomic --force-with-lease origin "$BRANCH" main "$tag" ||
   { git tag -d "$tag" >/dev/null; fail "push failed, fix the cause and run it again"; }
 gh release create "$tag" --repo "$REPO_SLUG" --latest \
   --title "T3 Code fork $version" \

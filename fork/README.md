@@ -101,7 +101,8 @@ file lacks "fork" in its path.
 - `origin` is `essedev/t3code`, `upstream` is `pingdotgg/t3code`.
 - `fork` is the working branch: upstream's latest stable tag plus the fork commits. Releases are
   cut from it.
-- `main` only mirrors upstream and carries no fork commits.
+- `main` sits on the upstream tag `fork` is based on and carries no fork commits. `release.sh`
+  moves it, so the app's diff against the default branch shows only the fork's changes.
 
 ## One-time setup on a Mac
 
@@ -123,9 +124,9 @@ It checks the branch, a clean tree, the gh account, the signing identity and the
 table, picks the version, and commits the changelog entry: the fork commits whose subjects were
 not in the previous release, plus a line when the upstream base moved. It then builds a signed DMG
 and zip with the update feed pointing at `essedev/t3code`, verifies the signature and the feed,
-pushes `fork` with an annotated `fork-v<version>` tag and publishes the GitHub release with the
-same entry as notes. The installed app finds it on its next update check. Commit subjects become
-the changelog, so write them for a reader.
+pushes `fork`, `main` and an annotated `fork-v<version>` tag and publishes the GitHub release
+with the same entry as notes. The installed app finds it on its next update check. Commit subjects
+become the changelog, so write them for a reader.
 
 ## Following a new upstream stable
 
