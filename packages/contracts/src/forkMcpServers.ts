@@ -27,12 +27,20 @@ export const ForkMcpServer = Schema.Struct({
   source: Schema.optionalKey(Schema.String),
   /** T3 Code's own server: turning it off would take T3's tools from the agent, so it has no actions. */
   ownedByT3: Schema.optionalKey(Schema.Literal(true)),
+  /** A server T3 Code's settings give the agent; it is turned on and off in Settings, not here. */
+  fromT3Settings: Schema.optionalKey(Schema.Literal(true)),
+  /**
+   * One of the agent's own servers that T3 Code's agent sessions skip (`disabledAgentMcpServers`).
+   * A session that started before it was turned off can still be running it.
+   */
+  offInT3: Schema.optionalKey(Schema.Literal(true)),
 });
 export type ForkMcpServer = typeof ForkMcpServer.Type;
 
-/** The actions this agent can take on a server. */
+/** The actions this agent can take on a server in its running session. */
 export const ForkMcpServerCapabilities = Schema.Struct({
   reconnect: Schema.Boolean,
+  /** Turning a server on or off reaches the running session; otherwise it waits for the next one. */
   toggle: Schema.Boolean,
   signIn: Schema.Boolean,
 });
@@ -51,6 +59,7 @@ export type ForkMcpServersResult = typeof ForkMcpServersResult.Type;
 export const ForkMcpServersListInput = Schema.Struct({ threadId: ThreadId });
 export type ForkMcpServersListInput = typeof ForkMcpServersListInput.Type;
 
+/** `enable` and `disable` save the choice in T3 Code's settings for every thread. */
 export const ForkMcpServerAction = Schema.Literals(["reconnect", "enable", "disable"]);
 export type ForkMcpServerAction = typeof ForkMcpServerAction.Type;
 

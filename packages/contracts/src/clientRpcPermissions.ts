@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { ForkMcpServersUpdateInput } from "./forkMcpServers.ts";
 import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./git.ts";
 import {
   AuthAccessWriteScope,
@@ -26,7 +27,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.mcpGatewaySignInComplete]: AuthProvidersManageScope,
   [WS_METHODS.mcpGatewaySignOut]: AuthProvidersManageScope,
   [WS_METHODS.providerMcpSignInComplete]: AuthProvidersManageScope,
-  // Reconnecting or turning off an agent's MCP server changes its tools, as a sign-in does.
+  // Reconnecting or turning off an agent's MCP server changes its tools, as a sign-in does;
+  // turning one on or off also takes the settings grant (below).
   [WS_METHODS.forkMcpServersUpdate]: AuthProvidersManageScope,
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.
@@ -121,6 +123,7 @@ export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 const decodePrepareThread = Schema.decodeUnknownSync(GitPreparePullRequestThreadInput);
 const decodeStackedAction = Schema.decodeUnknownSync(GitRunStackedActionInput);
 const decodeLinkPairing = Schema.decodeUnknownSync(PeerLinkLinkPairingInput);
+const decodeForkMcpServersUpdate = Schema.decodeUnknownSync(ForkMcpServersUpdateInput);
 
 export function clientRpcRequiredScopes(
   method: string,
@@ -146,6 +149,14 @@ export function clientRpcRequiredScopes(
   }
   if (method === WS_METHODS.guestShareCreate) {
     return [AuthAccessWriteScope, AuthOrchestrationReadScope];
+  }
+  // Turning a server on or off saves `disabledAgentMcpServers`, a setting like any other.
+  if (
+    method === WS_METHODS.forkMcpServersUpdate &&
+    input !== undefined &&
+    decodeForkMcpServersUpdate(input).action !== "reconnect"
+  ) {
+    return [AuthProvidersManageScope, AuthSettingsWriteScope];
   }
   // Checking a secret source resolves a caller-named reference and applies it to providers.
   if (method === WS_METHODS.serverCheckSecretSource) {

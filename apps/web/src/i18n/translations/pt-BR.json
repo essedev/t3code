@@ -23307,6 +23307,10 @@
   "eeb1387135b7fac1": "Tempo esgotado aguardando a sessão autenticada após a inicialização.",
   "aee0d3fc14ca731a": "Informe um token de pareamento para continuar.",
   "819c3ca502415a0b": "O ambiente local está desativado.",
+  "a03f8b2e3b7efdc7": [
+    ["server"],
+    " is on for agents in T3 Code. This session loads it after it restarts."
+  ],
   "10c94d2072daa90d": "Connected",
   "15f22ad7c5f4e964": "Failed",
   "ab17c60531f24cd4": "Needs sign-in",
@@ -23322,13 +23326,19 @@
       }
     ]
   ],
+  "17d4461c51e4e81b": ["Turn ", ["server"], " on for agents in T3 Code"],
+  "81e4ff4a4d2a92a9": ["Turn ", ["server"], " off for agents in T3 Code"],
   "d11beda88dc3fc1a": "MCP servers",
   "1e7ca307b86e0423": "The MCP servers of this thread's agent session.",
   "2d31c13825ff1b2c": "Asking the agent for its MCP servers…",
   "0262b3d2e0c5640f": "The agent isn't running in this thread. Send a message to start it, then open this again.",
   "64315b49513c4d01": "This agent can't show its MCP servers in T3 Code.",
   "468b08c8ab07a445": "This agent session has no MCP servers.",
+  "52d24c290d0d6e89": "Added in T3 Code's settings. Turn it on or off there.",
+  "6e7face9e0922ddf": "Off for agents in T3 Code.",
+  "c5a65fe879e4fc83": "Off for agents in T3 Code. This session keeps it until it restarts.",
   "bc4574fba621db12": "Connect it on claude.ai, then reconnect it here.",
+  "8a135e63b19b5636": "Settings",
   "a780192787ba0339": "Turn off",
   "e267bd0f7d2c108e": "Show MCP servers",
   "4b4347a583a51a97": "Needs you",
