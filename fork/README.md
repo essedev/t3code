@@ -98,7 +98,8 @@ file lacks "fork" in its path.
 - `packages/client-runtime/src/state/commandPermissions.test.ts`: `fork.mcpServers.update` needs
   the providers-manage grant.
 - `packages/client-runtime/src/state/threadCommands.ts`: its `promoteSideChat` command atom.
-- `packages/contracts/src/clientRpcPermissions.ts`: guards `fork.mcpServers.update`.
+- `packages/contracts/src/clientRpcPermissions.ts`: guards `fork.mcpServers.update`, with the
+  settings grant too when it turns a server on or off.
 - `packages/contracts/src/editor.ts`: the `systemBrowser` flag of the launch input.
 - `packages/contracts/src/environment.ts`: the `sideChatPromotion` capability.
 - `packages/contracts/src/index.ts`: exports `forkSettings.ts` and `forkMcpServers.ts`.

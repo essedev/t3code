@@ -11,6 +11,7 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import * as ServerSettingsService from "../serverSettings.ts";
 import * as ForkMcpServers from "./forkMcpServers.ts";
 
 const threadId = ThreadId.make("thread-mcp");
@@ -34,21 +35,41 @@ const activeProviderThread = {
 
 function makeLayer(input: {
   readonly runtime: Partial<ProviderAdapter.ProviderAdapterV2SessionRuntime> | null;
+  readonly disabledAgentMcpServers?: ReadonlyArray<string>;
 }) {
-  return Layer.succeed(
+  return Layer.effect(
     ForkMcpServers.ForkMcpServers,
-    ForkMcpServers.makeService(() =>
+    ServerSettingsService.ServerSettingsService.use((settings) =>
       Effect.succeed(
-        input.runtime === null
-          ? null
-          : {
-              providerThread: activeProviderThread,
-              runtime: input.runtime as ProviderAdapter.ProviderAdapterV2SessionRuntime,
-            },
+        ForkMcpServers.makeService(
+          () =>
+            Effect.succeed(
+              input.runtime === null
+                ? null
+                : {
+                    providerThread: activeProviderThread,
+                    runtime: input.runtime as ProviderAdapter.ProviderAdapterV2SessionRuntime,
+                  },
+            ),
+          settings,
+        ),
       ),
+    ),
+  ).pipe(
+    Layer.provideMerge(
+      ServerSettingsService.ServerSettingsService.layerTest({
+        disabledAgentMcpServers: [...(input.disabledAgentMcpServers ?? [])],
+        mcpServers: {
+          linear: { enabled: true, transport: { type: "http", url: "https://mcp.test" } },
+        },
+      }),
     ),
   );
 }
+
+const savedOff = ServerSettingsService.ServerSettingsService.use((settings) =>
+  settings.getSettings.pipe(Effect.map((current) => current.disabledAgentMcpServers)),
+);
 
 const list = ForkMcpServers.ForkMcpServers.use((service) => service.list({ threadId }));
 const update = (action: "reconnect" | "enable" | "disable") =>
@@ -136,40 +157,82 @@ describe("ForkMcpServers", () => {
     }),
   );
 
-  it.effect("acts on the server, then returns the fresh list", () =>
+  it.effect("marks T3's servers and lists the agent's servers T3 turned off", () =>
+    Effect.gen(function* () {
+      const result = yield* list.pipe(
+        Effect.provide(
+          makeLayer({
+            disabledAgentMcpServers: ["nexus", "github", "linear"],
+            runtime: {
+              mcpServers: {
+                list: () =>
+                  Effect.succeed([
+                    ...servers,
+                    { name: "linear", status: "connected" },
+                    { name: "t3-code", status: "connected", ownedByT3: true },
+                  ]),
+              },
+            },
+          }),
+        ),
+      );
+      assert.deepEqual(result.servers, [
+        { ...servers[0]!, offInT3: true },
+        { name: "linear", status: "connected", fromT3Settings: true },
+        { name: "t3-code", status: "connected", ownedByT3: true },
+        { name: "github", status: "disabled", offInT3: true },
+      ]);
+    }),
+  );
+
+  it.effect("saves a server off for every thread and switches the live session where it can", () =>
     Effect.gen(function* () {
       const calls: Array<string> = [];
+      let live: ForkMcpServer = servers[0]!;
       const layer = makeLayer({
         runtime: {
           mcpServers: {
-            list: () => Effect.sync(() => (calls.push("list"), servers)),
+            list: () => Effect.sync(() => [live]),
             reconnect: ({ server }) => Effect.sync(() => void calls.push(`reconnect ${server}`)),
             setEnabled: ({ server, enabled }) =>
-              Effect.sync(() => void calls.push(`${enabled ? "enable" : "disable"} ${server}`)),
+              Effect.sync(() => {
+                calls.push(`${enabled ? "enable" : "disable"} ${server}`);
+                live = { name: server, status: enabled ? "connected" : "disabled" };
+              }),
           },
         },
       });
-      for (const action of ["reconnect", "enable", "disable"] as const) {
-        const result = yield* update(action).pipe(Effect.provide(layer));
-        assert.deepEqual(result.capabilities, { reconnect: true, toggle: true, signIn: false });
-      }
-      assert.deepEqual(calls, [
-        "reconnect nexus",
-        "list",
-        "enable nexus",
-        "list",
-        "disable nexus",
-        "list",
-      ]);
+      yield* Effect.gen(function* () {
+        yield* update("reconnect");
+        assert.deepEqual(yield* savedOff, []);
+        const off = yield* update("disable");
+        assert.deepEqual(yield* savedOff, ["nexus"]);
+        assert.deepEqual(off.servers, [{ name: "nexus", status: "disabled", offInT3: true }]);
+        yield* update("enable");
+        assert.deepEqual(yield* savedOff, []);
+      }).pipe(Effect.provide(layer));
+      assert.deepEqual(calls, ["reconnect nexus", "disable nexus", "enable nexus"]);
     }),
+  );
+
+  it.effect("saves the choice for the next session when the agent can't switch it live", () =>
+    Effect.gen(function* () {
+      const result = yield* update("disable");
+      assert.deepEqual(yield* savedOff, ["nexus"]);
+      assert.deepEqual(result.servers, [{ ...servers[0]!, offInT3: true }]);
+    }).pipe(
+      Effect.provide(
+        makeLayer({ runtime: { mcpServers: { list: () => Effect.succeed(servers) } } }),
+      ),
+    ),
   );
 
   it.effect.each([
     {
       case: "the agent lacks the action",
       runtime: { mcpServers: { list: () => Effect.succeed(servers) } },
-      action: "disable",
-      detail: "This agent can't turn an MCP server on or off from T3 Code.",
+      action: "reconnect",
+      detail: "This agent can't reconnect an MCP server from T3 Code.",
     },
     {
       case: "the session is not running",
