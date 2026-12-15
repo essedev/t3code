@@ -17,6 +17,7 @@ import {
   searchTabs,
   settledScopes,
   tabAfterClosing,
+  tabMoveDestination,
   workspaceAfterClosing,
 } from "./workspaces.logic";
 
@@ -381,5 +382,36 @@ describe("searchTabs", () => {
     expect(ids(searchTabs(tabs, "budget", nameOf, new Set(["local:Release notes"])))).toEqual([
       "Release notes",
     ]);
+  });
+});
+
+describe("tabMoveDestination", () => {
+  const member = (id: string, overrides: Record<string, unknown> = {}) => ({
+    environmentId,
+    id: ProjectId.make(id),
+    archivedAt: null,
+    isScratch: false,
+    ...overrides,
+  });
+  const workspace = (...members: ReturnType<typeof member>[]) =>
+    project("web", { memberProjects: members } as unknown as Partial<SidebarProjectSnapshot>);
+
+  it("moves to the workspace's live member in the thread's environment", () => {
+    const target = workspace(
+      member("web-old", { archivedAt: NOW }),
+      member("web-scratch", { isScratch: true }),
+      member("web-remote", { environmentId: EnvironmentId.make("remote") }),
+      member("web"),
+    );
+    expect(tabMoveDestination(target, thread("t1", "api"))).toBe("web");
+  });
+
+  it("moves nothing onto the thread's own workspace or one with no member to take it", () => {
+    expect(tabMoveDestination(workspace(member("web"), member("api")), thread("t1", "api"))).toBe(
+      null,
+    );
+    expect(
+      tabMoveDestination(workspace(member("web", { isScratch: true })), thread("t1", "api")),
+    ).toBe(null);
   });
 });

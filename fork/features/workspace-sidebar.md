@@ -29,7 +29,9 @@ unchanged. Design and rejected variants: DECISIONS #7 and
 - **Dragging**: drag a workspace up or down within its list, into a group (onto its card, open or
   closed), out of one (onto Workspaces), or into or out of the pinned list, which pins or unpins
   it; pinned and grouped are exclusive, as in Relay. Drag a tab left or right in the strip;
-  pinned tabs stay ahead of the rest. Orders sync through server settings
+  pinned tabs stay ahead of the rest. Drag a tab out of the strip onto another workspace to open
+  Move to project with that project picked, or onto a composer to add the thread as context, as
+  upstream's sidebar does with a thread. Orders sync through server settings
   (`fork.workspaceOrder`, and `fork.tabOrder` per workspace); a tab the order does not name yet
   goes to the end.
 - **Global rows** at the bottom: Needs you (approvals, questions, guest requests, plans, failures

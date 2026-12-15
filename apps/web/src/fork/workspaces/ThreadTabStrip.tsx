@@ -7,14 +7,8 @@ import {
   type ProjectId,
   type ThreadId,
 } from "@t3tools/contracts";
-import {
-  closestCenter,
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
+import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
+import { closestCenter, DndContext, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -24,7 +18,13 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 
 import { deadlineAfter } from "@t3tools/client-runtime/clock";
 
+import {
+  dropThreadContext,
+  endThreadContextDrag,
+  moveThreadContextDrag,
+} from "../../components/chat/threadContextDrag";
 import { requestCustomSnooze } from "../../components/customSnoozeDialogStore";
+import { SidebarPointerSensor } from "../../components/Sidebar.pointer";
 import { pickSnoozePreset, resolveSnoozePresets } from "../../components/Sidebar.snooze";
 import { Button } from "../../components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../components/ui/popover";
@@ -35,6 +35,7 @@ import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { isElectron } from "../../env";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useThreadActionMenu } from "../../hooks/useThreadActionMenu";
+import { useStableCallback } from "../../hooks/useStableCallback";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { resolveShortcutCommand, threadTraversalDirectionFromCommand } from "../../keybindings";
 import { readLocalApi } from "../../localApi";
@@ -45,6 +46,7 @@ import { registerSettleAndAdvance } from "../../settleAndAdvance";
 import { useEnvironmentScope } from "../../state/session";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
+import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../../state/threadWorkspace";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../../terminalUiStateStore";
 import { useForkSettings } from "../forkSettings";
@@ -65,12 +67,17 @@ import {
   reorderTabs,
   stepThrough,
   tabAfterClosing,
+  tabMoveDestination,
+  WORKSPACE_DROP_ATTRIBUTE,
   workspaceAfterClosing,
+  type Workspace,
   type WorkspaceTab,
 } from "./workspaces.logic";
 
 const TAB_DRAG_MODIFIERS = [restrictToHorizontalAxis, restrictToFirstScrollableAncestor];
 const LEAVE_INTENT_TTL_MS = 10_000;
+const MOVE_OVER_ATTRIBUTE = "data-thread-move-over";
+const noop = () => {};
 
 // Read only from handlers and effects; the purity lint cannot tell those from render.
 function nowMs(): number {
@@ -103,7 +110,6 @@ function ThreadTabStripContent(props: {
   const { openThread, newThreadIn, openWorkspace } = useWorkspaceNavigation();
   const { settleThread } = useThreadActions();
   const { saveTabOrder } = useWorkspaceLayoutEditor();
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const [parkedOpen, setParkedOpen] = useState(false);
   const workspaceKey = findWorkspaceKey(
     model.workspaces.map((workspace) => workspace.project),
@@ -121,6 +127,8 @@ function ThreadTabStripContent(props: {
       ? (parkedTabs.find((tab) => tab.key === activeKey) ?? null)
       : null;
   const tabs = peekTab ? [...openTabs, peekTab] : openTabs;
+
+  const tabDrag = useTabDragOutOfStrip(workspace);
 
   useThreadTabShortcuts({ tabs, activeKey, routeRef: props, onOpen: openThread });
   const modifiers = useShortcutModifierState();
@@ -189,6 +197,7 @@ function ThreadTabStripContent(props: {
   };
   return (
     <div
+      ref={tabDrag.stripRef}
       data-thread-tab-strip
       className="flex h-8 shrink-0 items-start gap-1 border-b border-border px-2 sm:px-3"
     >
@@ -198,9 +207,10 @@ function ThreadTabStripContent(props: {
         className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <DndContext
-          sensors={sensors}
+          sensors={tabDrag.sensors}
           collisionDetection={closestCenter}
           modifiers={TAB_DRAG_MODIFIERS}
+          onDragStart={({ active }) => tabDrag.start(String(active.id))}
           onDragEnd={onDragEnd}
         >
           <SortableContext
@@ -273,6 +283,83 @@ function ThreadTabStripContent(props: {
       </div>
     </div>
   );
+}
+
+/**
+ * Tab dragging past the strip, as upstream's sidebar does with a thread: onto a sidebar workspace
+ * it opens Move to project with that project picked, elsewhere it drops the thread as context
+ * (the composer). Inside the strip the drag reorders the tabs.
+ */
+function useTabDragOutOfStrip(workspace: Workspace | null) {
+  const gt = useGT();
+  const model = useWorkspaceSidebarModel();
+  const stripRef = useRef<HTMLDivElement>(null);
+  const dragged = useRef<WorkspaceTab | null>(null);
+  const moveOverRow = useRef<HTMLElement | null>(null);
+
+  const showMoveTarget = (row: HTMLElement | null) => {
+    if (moveOverRow.current === row) return;
+    moveOverRow.current?.removeAttribute(MOVE_OVER_ATTRIBUTE);
+    row?.setAttribute(MOVE_OVER_ATTRIBUTE, "");
+    moveOverRow.current = row;
+  };
+  const insideStrip = (point: { x: number; y: number }) => {
+    const bounds = stripRef.current?.getBoundingClientRect();
+    return (
+      bounds !== undefined &&
+      point.x >= bounds.left &&
+      point.x <= bounds.right &&
+      point.y >= bounds.top &&
+      point.y <= bounds.bottom
+    );
+  };
+  const resolveMove = (thread: WorkspaceTab["thread"], point: { x: number; y: number }) => {
+    if (!canMoveThreadWorkspace(thread) || !threadRuntimeCanArchive(thread.runtime)) return null;
+    const row = document
+      .elementFromPoint(point.x, point.y)
+      ?.closest<HTMLElement>(`[${WORKSPACE_DROP_ATTRIBUTE}]`);
+    const target = row
+      ? model.workspaceByKey.get(row.getAttribute(WORKSPACE_DROP_ATTRIBUTE) ?? "")
+      : undefined;
+    const projectId = target ? tabMoveDestination(target.project, thread) : null;
+    return row && projectId !== null ? { row, projectId } : null;
+  };
+
+  const onMove = useStableCallback((point: { x: number; y: number }) => {
+    const thread = dragged.current?.thread;
+    if (!thread || insideStrip(point)) {
+      showMoveTarget(null);
+      endThreadContextDrag();
+      return false;
+    }
+    showMoveTarget(resolveMove(thread, point)?.row ?? null);
+    moveThreadContextDrag(point, { title: thread.title.trim() || gt`Thread`, count: 1 });
+    return true;
+  });
+  const onDrop = useStableCallback((point: { x: number; y: number }) => {
+    const thread = dragged.current?.thread;
+    if (!thread || insideStrip(point)) return false;
+    const threadRef = scopeThreadRef(thread.environmentId, thread.id);
+    const move = resolveMove(thread, point);
+    if (move) openThreadWorkspaceDialog(threadRef, "project", move.projectId);
+    else dropThreadContext(point, [{ ...threadRef, title: thread.title }]);
+    return true;
+  });
+  const onFinish = useStableCallback(() => {
+    dragged.current = null;
+    showMoveTarget(null);
+    endThreadContextDrag();
+  });
+  const sensors = useSensors(
+    useSensor(SidebarPointerSensor, { distance: 6, onAttach: noop, onFinish, onMove, onDrop }),
+  );
+  return {
+    stripRef,
+    sensors,
+    start: (key: string) => {
+      dragged.current = workspace?.openTabs.find((tab) => tab.key === key) ?? null;
+    },
+  };
 }
 
 function StripIconButton(props: {
