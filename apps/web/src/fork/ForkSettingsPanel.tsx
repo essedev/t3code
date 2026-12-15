@@ -21,7 +21,7 @@ export function ForkSettingsPanel() {
   const gt = useGT();
   return (
     <SettingsPageContainer>
-      <SettingsSection id="fork" title={gt("Fork")}>
+      <SettingsSection id="fork" title={gt`Fork`}>
         <WorkspaceSidebarRow />
         <CustomCssRow />
       </SettingsSection>
@@ -37,16 +37,14 @@ function WorkspaceSidebarRow() {
   return (
     <SettingsRow
       {...searchableSetting("fork-workspace-sidebar")}
-      description={gt(
-        "List projects as workspaces in the sidebar, grouped as you like, and open their threads as tabs above the chat. Turn it off to get the standard sidebar back.",
-      )}
+      description={gt`List projects as workspaces in the sidebar, grouped as you like, and open their threads as tabs above the chat. Turn it off to get the standard sidebar back.`}
       control={
         <Switch
           checked={workspaceSidebarEnabled}
           onCheckedChange={(checked) =>
             updateForkSettings({ workspaceSidebarEnabled: Boolean(checked) })
           }
-          aria-label={gt("Workspace sidebar")}
+          aria-label={gt`Workspace sidebar`}
         />
       }
     />
@@ -87,13 +85,11 @@ function CustomCssRow() {
   return (
     <SettingsRow
       {...searchableSetting("fork-custom-css")}
-      description={gt(
-        "The fork's defaults ship with each release; your CSS below applies after them and wins. Changes show live as you type. If a rule breaks the layout, clear it or remove `fork.customCss` from settings.json.",
-      )}
+      description={gt`The fork's defaults ship with each release; your CSS below applies after them and wins. Changes show live as you type. If a rule breaks the layout, clear it or remove \`fork.customCss\` from settings.json.`}
       resetAction={
         value !== "" ? (
           <SettingResetButton
-            ariaLabel={gt("Reset custom CSS")}
+            ariaLabel={gt`Reset custom CSS`}
             onClick={() => {
               setDraft(null);
               setCustomCssDraft(null);
@@ -132,7 +128,7 @@ function CustomCssRow() {
           </>
         ) : null}
         <Textarea
-          aria-label={gt("Custom CSS")}
+          aria-label={gt`Custom CSS`}
           rows={12}
           spellCheck={false}
           value={value}
@@ -166,10 +162,10 @@ function DefaultCssBlock(props: {
     <li className="list-none rounded-lg border border-border bg-muted/40">
       <div className="flex items-center gap-2 px-3 pt-2">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {props.block.note ?? gt("No description.")}
+          {props.block.note ?? gt`No description.`}
         </p>
         <Button size="xs" variant="outline" disabled={props.copied} onClick={props.onCopy}>
-          {props.copied ? gt("In your CSS") : gt("Copy to my CSS")}
+          {props.copied ? gt`In your CSS` : gt`Copy to my CSS`}
         </Button>
       </div>
       <pre className="overflow-x-auto px-3 pt-1.5 pb-2.5 font-mono text-xs text-foreground">

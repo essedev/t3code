@@ -12,7 +12,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { T, useGT, useMessages } from "gt-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -203,11 +203,11 @@ function McpServerRow(props: {
     if (awaitingReread) onSignedIn();
   }, [awaitingReread, onSignedIn]);
   const statusLabel = {
-    connected: gt("Connected", { $context: "MCP server status" }),
-    failed: gt("Failed", { $context: "MCP server status" }),
-    "needs-auth": gt("Needs sign-in", { $context: "MCP server status" }),
-    pending: gt("Connecting", { $context: "MCP server status" }),
-    disabled: gt("Off", { $context: "MCP server status" }),
+    connected: gt({ context: "MCP server status" })`Connected`,
+    failed: gt({ context: "MCP server status" })`Failed`,
+    "needs-auth": gt({ context: "MCP server status" })`Needs sign-in`,
+    pending: gt({ context: "MCP server status" })`Connecting`,
+    disabled: gt({ context: "MCP server status" })`Off`,
   }[server.status];
 
   return (
@@ -219,9 +219,13 @@ function McpServerRow(props: {
         </div>
         <p className="text-xs text-muted-foreground">
           {server.toolCount !== undefined
-            ? gt("{count, plural, one {{count} tool} other {{count} tools}}", {
-                count: server.toolCount,
-              })
+            ? gt`${plural(
+                { count: server.toolCount },
+                {
+                  one: part`${{ count: server.toolCount }} tool`,
+                  other: part`${{ count: server.toolCount }} tools`,
+                },
+              )}`
             : null}
           {server.toolCount !== undefined && server.source !== undefined ? " · " : null}
           {fromClaudeAi ? "claude.ai" : (server.source ?? null)}

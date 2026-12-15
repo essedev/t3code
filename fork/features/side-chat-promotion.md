@@ -19,7 +19,7 @@ The `thread.side-chat.promote` command drops `lineage.sideChat` and emits `threa
 to the fork point above its own turns, and new turns capture checkpoints in the shared worktree.
 Earlier side chat turns keep no checkpoint, as before. The parent's delete reads its side chats
 under the parent's lock, so the promotion takes that lock first; `runtimeLayer.test.ts` covers the
-order and `SteeringCompletion.integration.test.ts` the guards over real turns. A side chat tab left
+order and the story `story/specs/fork-side-chat-promotion.story.ts` the guards over real turns. A side chat tab left
 open on another client shows "This side chat is now a main thread" with a link to it.
 
 ## Limits

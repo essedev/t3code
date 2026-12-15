@@ -19,5 +19,5 @@ large repository stays cheap.
 
 The walk is in `apps/server/src/project/forkProjectFavicon.ts`, tested in
 `forkProjectFavicon.test.ts`. Upstream's `ProjectFaviconResolver.ts` calls it when the root has no
-icon and passes the folder to its private lookups, so it gains a base directory parameter on top of
-the mount point: on a rebase, expect any conflict there.
+icon. Upstream already resolves an `index.html` icon link against that file's folder, so the
+resolver changes only at the mount point: on a rebase, expect any conflict there.

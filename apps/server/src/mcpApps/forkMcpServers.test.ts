@@ -10,10 +10,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 
-import * as ProviderSessionManager from "../orchestration-v2/ProviderSessionManager.ts";
-import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ForkMcpServers from "./forkMcpServers.ts";
 
 const threadId = ThreadId.make("thread-mcp");
@@ -26,37 +23,28 @@ const servers: ReadonlyArray<ForkMcpServer> = [
   { name: "nexus", status: "connected", toolCount: 3, source: "user" },
 ];
 
+const olderProviderThread = {
+  id: olderProviderThreadId,
+  providerSessionId: null,
+} as OrchestrationV2ProviderThread;
+const activeProviderThread = {
+  id: activeProviderThreadId,
+  providerSessionId,
+} as OrchestrationV2ProviderThread;
+
 function makeLayer(input: {
-  readonly providerSessionId?: ProviderSessionId | null;
-  readonly runtime?: Partial<ProviderAdapter.ProviderAdapterV2SessionRuntime> | null;
+  readonly runtime: Partial<ProviderAdapter.ProviderAdapterV2SessionRuntime> | null;
 }) {
-  return ForkMcpServers.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        Layer.mock(ThreadManagementService.ThreadManagementService)({
-          getThreadRecords: () =>
-            Effect.succeed({
-              thread: { activeProviderThreadId },
-              providerThreads: [
-                { id: olderProviderThreadId, providerSessionId: null },
-                {
-                  id: activeProviderThreadId,
-                  providerSessionId:
-                    input.providerSessionId === undefined
-                      ? providerSessionId
-                      : input.providerSessionId,
-                },
-              ] as Array<OrchestrationV2ProviderThread>,
-            } as never),
-        }),
-        Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
-          get: () =>
-            Effect.succeed(
-              input.runtime == null
-                ? Option.none()
-                : Option.some(input.runtime as ProviderAdapter.ProviderAdapterV2SessionRuntime),
-            ),
-        }),
+  return Layer.succeed(
+    ForkMcpServers.ForkMcpServers,
+    ForkMcpServers.makeService(() =>
+      Effect.succeed(
+        input.runtime === null
+          ? null
+          : {
+              providerThread: activeProviderThread,
+              runtime: input.runtime as ProviderAdapter.ProviderAdapterV2SessionRuntime,
+            },
       ),
     ),
   );
@@ -69,8 +57,25 @@ const update = (action: "reconnect" | "enable" | "disable") =>
   );
 
 describe("ForkMcpServers", () => {
+  it("reads the active provider thread, else the latest", () => {
+    const providerThreads = [olderProviderThread, activeProviderThread];
+    assert.equal(
+      ForkMcpServers.currentProviderThread({
+        thread: { activeProviderThreadId: olderProviderThreadId },
+        providerThreads,
+      }),
+      olderProviderThread,
+    );
+    assert.equal(
+      ForkMcpServers.currentProviderThread({
+        thread: { activeProviderThreadId: null },
+        providerThreads,
+      }),
+      activeProviderThread,
+    );
+  });
+
   it.effect.each([
-    { case: "no provider session ran", layer: makeLayer({ providerSessionId: null }) },
     { case: "the session is not running", layer: makeLayer({ runtime: null }) },
     {
       case: "the session ended before the agent answered",

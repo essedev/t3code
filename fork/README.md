@@ -25,6 +25,8 @@ fork adds need no row: they cannot conflict, and they carry "fork" in their path
 file lacks "fork" in its path.
 
 - `apps/desktop/src/boot.ts`: telemetry and OpenTelemetry export off by default (DECISIONS #5).
+- `apps/server/integration/wireTransferBenchmark.integration.test.ts`: mocks the `fork.mcpServers.*`
+  service in the server it builds.
 - `apps/server/src/auth/RpcAuthorization.ts`: scopes of `fork.mcpServers.list` and
   `fork.mcpServers.update` ([MCP servers](features/mcp-servers.md)).
 - `apps/server/src/observability/RpcInstrumentation.ts`: their `provider` category.
@@ -44,13 +46,11 @@ file lacks "fork" in its path.
   its parent lock.
 - `apps/server/src/orchestration-v2/runtimeLayer.ts`: provides `mcpApps/forkMcpServers.ts`.
 - `apps/server/src/orchestration-v2/runtimeLayer.test.ts`: a promotion waits for the parent's lock.
-- `apps/server/src/orchestration-v2/SteeringCompletion.integration.test.ts`: promotion over real
-  turns.
 - `apps/server/src/orchestration-v2/testkit/OrchestratorScenario.ts`: routes the new command.
 - `apps/server/src/process/externalLauncher.ts`: mounts `forkSystemBrowser.ts` for the
   `systemBrowser` launch.
 - `apps/server/src/project/ProjectFaviconResolver.ts`: when the root has no icon, tries the subfolders
-  `forkProjectFavicon.ts` finds; its lookups gain a base directory.
+  `forkProjectFavicon.ts` finds.
 - `apps/server/src/ws.ts`: the `fork.mcpServers.*` handlers.
 - `apps/server/src/ws.test.ts`: mocks that service in the server layer.
 - `apps/web/src/components/AppSidebarLayout.tsx`: mounts the workspace sidebar when it is on.
@@ -76,6 +76,19 @@ file lacks "fork" in its path.
 - `apps/web/src/components/settings/settingsSearch.ts`: Fork settings page and its search entries.
 - `apps/web/src/composer-logic.ts`: `mcp` in `ComposerSlashCommand`.
 - `apps/web/src/fileContextMenu.ts`: "Open in system browser" in the file tree and diff menus.
+- `apps/web/src/i18n/translations/en.json`: the fork's strings, written by `vp run i18n:generate` in
+  `apps/web`; on a conflict take upstream's and regenerate. The locales below hold the same keys
+  with the English text.
+- `apps/web/src/i18n/translations/de.json`: as `en.json`.
+- `apps/web/src/i18n/translations/es.json`: as `en.json`.
+- `apps/web/src/i18n/translations/fr.json`: as `en.json`.
+- `apps/web/src/i18n/translations/ja.json`: as `en.json`.
+- `apps/web/src/i18n/translations/ko.json`: as `en.json`.
+- `apps/web/src/i18n/translations/pl.json`: as `en.json`.
+- `apps/web/src/i18n/translations/pt-BR.json`: as `en.json`.
+- `apps/web/src/i18n/translations/ru.json`: as `en.json`.
+- `apps/web/src/i18n/translations/sv.json`: as `en.json`.
+- `apps/web/src/i18n/translations/zh.json`: as `en.json`.
 - `apps/web/src/routeTree.gen.ts`: generated; on a conflict take upstream's and run `vp run dev`
   once to regenerate it with the fork's settings route.
 - `apps/web/src/routes/_chat.tsx`: mounts `ForkStyles` (`fork.css` and the custom CSS) and the MCP
@@ -168,7 +181,7 @@ there. They work again from the next release that takes an upstream version.
 - The local pnpm records `@pnpm/exe` in `pnpm-lock.yaml`, and the pre-commit hook runs `vp`, which
   writes it and stages it into whatever is being committed. `release.sh` then refuses it as an
   unlisted upstream file. After a commit, check `git show --stat HEAD`; if the lockfile is there,
-  `git checkout v0.1.13 -- pnpm-lock.yaml` (the upstream base) and amend with `--no-verify`, the
+  `git checkout v0.1.16 -- pnpm-lock.yaml` (the upstream base) and amend with `--no-verify`, the
   one case where the hook is skipped; `release.sh` does the same for its changelog commit. Never add
   the lockfile to the differences table.
 - Builds are self-signed, not notarized: they run because a local build has no quarantine flag.

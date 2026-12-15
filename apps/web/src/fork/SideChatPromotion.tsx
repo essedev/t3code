@@ -68,13 +68,13 @@ export function MakeMainThreadButton(props: {
 
   // The server also waits for the parent's context to reach the agent, which a /goal turn defers.
   const blockedReason = !canOperate
-    ? gt("This connection cannot change threads.")
+    ? gt`This connection cannot change threads.`
     : !supported
-      ? gt("Update this environment's T3 Code server to use this.")
+      ? gt`Update this environment's T3 Code server to use this.`
       : threadRuntimeIsActive(shell?.runtime)
-        ? gt("Available when the side chat is idle.")
+        ? gt`Available when the side chat is idle.`
         : finishedRun === null
-          ? gt("Available after a finished reply.")
+          ? gt`Available after a finished reply.`
           : null;
 
   const promote = async () => {
@@ -92,7 +92,7 @@ export function MakeMainThreadButton(props: {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: gt("Could not make the side chat a main thread"),
+        title: gt`Could not make the side chat a main thread`,
         ...(error instanceof Error ? { description: error.message } : {}),
       });
     }
@@ -112,9 +112,7 @@ export function MakeMainThreadButton(props: {
       }
       label={
         blockedReason ??
-        gt(
-          "Moves this side chat to the sidebar as its own thread. Deleting the main thread keeps it.",
-        )
+        gt`Moves this side chat to the sidebar as its own thread. Deleting the main thread keeps it.`
       }
       side="bottom"
     />

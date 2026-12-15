@@ -24,7 +24,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 
 import { deadlineAfter } from "@t3tools/client-runtime/clock";
 
-import { requestCustomSnooze } from "../../components/CustomSnoozeDialog";
+import { requestCustomSnooze } from "../../components/customSnoozeDialogStore";
 import { pickSnoozePreset, resolveSnoozePresets } from "../../components/Sidebar.snooze";
 import { Button } from "../../components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../../components/ui/popover";
@@ -194,7 +194,7 @@ function ThreadTabStripContent(props: {
     >
       <div
         role="tablist"
-        aria-label={gt("Threads in {name}", { name: workspace.project.displayName })}
+        aria-label={gt`Threads in ${{ name: workspace.project.displayName }}`}
         className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <DndContext
@@ -241,9 +241,7 @@ function ThreadTabStripContent(props: {
                 <Button
                   size="compact"
                   variant="ghost-muted"
-                  aria-label={gt("{count} snoozed and settled threads", {
-                    count: parkedTabs.length,
-                  })}
+                  aria-label={gt`${{ count: parkedTabs.length }} snoozed and settled threads`}
                 />
               }
             >
@@ -253,13 +251,13 @@ function ThreadTabStripContent(props: {
             <PopoverPopup side="bottom" align="end" padding="none">
               <div className="w-[30rem] max-w-[calc(100vw-2rem)]">
                 <LocalTabPicker
-                  label={gt("Parked threads in {name}", { name: workspace.project.displayName })}
+                  label={gt`Parked threads in ${{ name: workspace.project.displayName }}`}
                   sections={[
-                    { kind: "snoozed", label: gt("Snoozed"), tabs: workspace.snoozedTabs },
-                    { kind: "settled", label: gt("Settled"), tabs: workspace.settledTabs },
+                    { kind: "snoozed", label: gt`Snoozed`, tabs: workspace.snoozedTabs },
+                    { kind: "settled", label: gt`Settled`, tabs: workspace.settledTabs },
                   ]}
-                  placeholder={gt("Search snoozed and settled threads…")}
-                  emptyLabel={gt("No snoozed or settled threads.")}
+                  placeholder={gt`Search snoozed and settled threads…`}
+                  emptyLabel={gt`No snoozed or settled threads.`}
                   onOpened={() => setParkedOpen(false)}
                 />
               </div>
@@ -267,7 +265,7 @@ function ThreadTabStripContent(props: {
           </Popover>
         ) : null}
         <StripIconButton
-          label={gt("New thread in {name}", { name: workspace.project.displayName })}
+          label={gt`New thread in ${{ name: workspace.project.displayName }}`}
           onClick={() => newThreadIn(workspace.project)}
         >
           <SquarePenIcon />
@@ -350,7 +348,7 @@ function ThreadTab(props: {
     setRenaming(false);
     const title = value.trim();
     if (title === "") {
-      toastManager.add({ type: "warning", title: gt("Thread title cannot be empty") });
+      toastManager.add({ type: "warning", title: gt`Thread title cannot be empty` });
       return;
     }
     if (title === thread.title || !canOperate) return;
@@ -370,7 +368,7 @@ function ThreadTab(props: {
       api.contextMenu.show(
         [
           ...presets.map((preset) => ({ id: preset.id, label: preset.label })),
-          { id: "custom", label: gt("Custom…"), separatorBefore: true },
+          { id: "custom", label: gt`Custom…`, separatorBefore: true },
         ],
         position,
       ),
@@ -430,14 +428,14 @@ function ThreadTab(props: {
       )}
     >
       {thread.pinnedAt != null ? (
-        <PinIcon aria-label={gt("Pinned")} className="size-3 shrink-0 text-muted-foreground" />
+        <PinIcon aria-label={gt`Pinned`} className="size-3 shrink-0 text-muted-foreground" />
       ) : null}
       <StatusIcon status={tab.status} />
       {hasUnsentDraft ? <DraftIndicator /> : null}
       {renaming ? (
         <input
           autoFocus
-          aria-label={gt("Thread title")}
+          aria-label={gt`Thread title`}
           defaultValue={thread.title}
           onClick={(event) => event.stopPropagation()}
           onFocus={(event) => event.currentTarget.select()}
@@ -461,7 +459,7 @@ function ThreadTab(props: {
         >
           {tab.section !== "snoozed" ? (
             <StripIconButton
-              label={gt("Snooze")}
+              label={gt`Snooze`}
               onClick={() => {
                 const rect = tabRef.current?.getBoundingClientRect();
                 void openSnoozeMenu({ x: rect?.left ?? 0, y: rect?.bottom ?? 0 });
@@ -471,7 +469,7 @@ function ThreadTab(props: {
             </StripIconButton>
           ) : null}
           <StripIconButton
-            label={gt("Settle")}
+            label={gt`Settle`}
             onClick={() => {
               props.onWillClose();
               void reportThreadAction(msg("Failed to settle thread"), () =>

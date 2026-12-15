@@ -64,7 +64,7 @@ export function StatusIcon(props: {
 /** Upstream's pen for an unsent draft, with its tooltip. */
 export function DraftIndicator(props: { readonly label?: string }) {
   const gt = useGT();
-  const label = props.label ?? gt("Unsent draft");
+  const label = props.label ?? gt`Unsent draft`;
   return (
     <Tooltip>
       <TooltipTrigger

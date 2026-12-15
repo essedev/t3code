@@ -313,7 +313,7 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "mcp",
                 label: "/mcp",
-                description: gt("Show and manage the agent's MCP servers"),
+                description: gt`Show and manage the agent's MCP servers`,
               },
             ] as const)
           : []),

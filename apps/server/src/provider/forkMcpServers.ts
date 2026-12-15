@@ -95,20 +95,20 @@ export function claudeMcpServer(
 }
 
 /** The part of Claude's live query the panel uses. */
-interface ClaudeMcpServersQuery {
-  readonly mcpServerStatus: Effect.Effect<ReadonlyArray<ClaudeMcpServerStatus>, unknown>;
-  readonly reconnectMcpServer: (server: string) => Effect.Effect<void, unknown>;
-  readonly toggleMcpServer?: (server: string, enabled: boolean) => Effect.Effect<void, unknown>;
+interface ClaudeMcpServersQuery<E> {
+  readonly mcpServerStatus: Effect.Effect<ReadonlyArray<ClaudeMcpServerStatus>, E>;
+  readonly reconnectMcpServer: (server: string) => Effect.Effect<void, E>;
+  readonly toggleMcpServer?: (server: string, enabled: boolean) => Effect.Effect<void, E>;
 }
 
 /** Claude lists, reconnects and turns servers on and off in the session's live query. */
-export function makeClaudeMcpServers(input: {
+export function makeClaudeMcpServers<E>(input: {
   readonly driver: ProviderDriverKind;
   readonly ownServers: ReadonlySet<string>;
   readonly liveQuery: (
     providerThread: OrchestrationV2ProviderThread,
   ) => Effect.Effect<
-    { readonly query: ClaudeMcpServersQuery },
+    { readonly query: ClaudeMcpServersQuery<E> },
     ProviderAdapter.ProviderAdapterSessionStoppedError
   >;
 }): ProviderAdapter.ProviderAdapterV2McpServers {
@@ -191,13 +191,13 @@ export function codexMcpServer(
  * and applies it on each one's next turn, which is no reconnect of one server, and the app-server
  * has no per-server toggle. See fork/features/mcp-servers.md.
  */
-export function makeCodexMcpServers(input: {
+export function makeCodexMcpServers<E>(input: {
   readonly driver: ProviderDriverKind;
   readonly ownServers: ReadonlySet<string>;
   readonly listPage: (
     providerThread: OrchestrationV2ProviderThread,
     cursor: string | null,
-  ) => Effect.Effect<CodexSchema.V2ListMcpServerStatusResponse, unknown>;
+  ) => Effect.Effect<CodexSchema.V2ListMcpServerStatusResponse, E>;
 }): ProviderAdapter.ProviderAdapterV2McpServers {
   const { driver, listPage, ownServers } = input;
   return {
