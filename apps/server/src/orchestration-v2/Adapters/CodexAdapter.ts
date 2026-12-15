@@ -3036,6 +3036,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
         const pendingRuntimeRequests = yield* Ref.make(
           new Map<string, PendingCodexRuntimeRequest>(),
         );
+        const mcpFormSequence = yield* Ref.make(0);
         /** Completed by thread/closed after this connection unsubscribes from the native thread. */
         const threadClosings = new Map<string, Deferred.Deferred<void>>();
         // Codex keeps a loaded thread's config overrides across an in-place thread/resume, and
@@ -7731,7 +7732,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             if (questionForm !== undefined) {
               // A form needs a person's answers, so Full access does not answer it.
               // Unique per request: ids derive the card's node, so a reused one replaces a pending card.
-              const nativeRequestId = `mcp-elicitation-form:${payload.serverName}:${yield* Effect.sync(() => crypto.randomUUID())}`;
+              const formNumber = yield* Ref.updateAndGet(mcpFormSequence, (n) => n + 1);
+              const nativeRequestId = `mcp-elicitation-form:${payload.serverName}:${formNumber}`;
               const artifacts = yield* buildUserInputRequestArtifacts({
                 context,
                 nativeItemId: nativeRequestId,

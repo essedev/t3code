@@ -58,28 +58,28 @@ export function GlobalRows(props: { readonly model: WorkspaceSidebarModel }) {
     <div className="flex flex-col gap-0.5 border-t border-sidebar-border/70 px-(--sidebar-content-inset) py-1.5">
       <GlobalRow
         icon={<BellDotIcon />}
-        label={gt("Needs you")}
+        label={gt`Needs you`}
         count={model.needsYou.length}
         highlight={model.needsYou.length > 0}
       >
         {(close) => (
           <LocalTabPicker
-            label={gt("Needs you")}
+            label={gt`Needs you`}
             sections={[{ kind: "needs-you", tabs: model.needsYou }]}
-            placeholder={gt("Search threads that need you…")}
-            emptyLabel={gt("Nothing waits on you.")}
+            placeholder={gt`Search threads that need you…`}
+            emptyLabel={gt`Nothing waits on you.`}
             workspaceNameOf={workspaceNameOf}
             onOpened={close}
           />
         )}
       </GlobalRow>
-      <GlobalRow icon={<AlarmClockIcon />} label={gt("Snoozed")} count={model.snoozed.length}>
+      <GlobalRow icon={<AlarmClockIcon />} label={gt`Snoozed`} count={model.snoozed.length}>
         {(close) => (
           <LocalTabPicker
-            label={gt("Snoozed")}
+            label={gt`Snoozed`}
             sections={[{ kind: "snoozed", tabs: model.snoozed }]}
-            placeholder={gt("Search snoozed threads…")}
-            emptyLabel={gt("No snoozed threads.")}
+            placeholder={gt`Search snoozed threads…`}
+            emptyLabel={gt`No snoozed threads.`}
             workspaceNameOf={workspaceNameOf}
             onOpened={close}
           />
@@ -87,7 +87,7 @@ export function GlobalRows(props: { readonly model: WorkspaceSidebarModel }) {
       </GlobalRow>
       <GlobalRow
         icon={<CheckCheckIcon />}
-        label={gt("Settled")}
+        label={gt`Settled`}
         count={settledCount}
         open={settledOpen}
         onOpenChange={(open) => {
@@ -135,7 +135,11 @@ function SettledPicker(props: {
   const search = useThreadSearch(
     [...new Set(props.scopes.map((scope) => scope.environmentId))],
     query,
-    { projectIds: props.scopes.flatMap((scope) => scope.projectIds ?? []) },
+    {
+      projectIdsByEnvironment: Object.fromEntries(
+        props.scopes.map((scope) => [scope.environmentId, scope.projectIds ?? []]),
+      ),
+    },
   );
   const searching = query.trim() !== "";
   const matchedKeys = new Set(
@@ -152,40 +156,37 @@ function SettledPicker(props: {
   );
   return (
     <TabPicker
-      label={gt("Settled")}
+      label={gt`Settled`}
       sections={[{ kind: "settled", tabs }]}
       query={query}
       onQueryChange={setQuery}
-      placeholder={gt("Search settled threads…")}
+      placeholder={gt`Search settled threads…`}
       emptyLabel={
         searching
           ? search.isPending
-            ? gt("Searching…")
-            : gt("No settled thread matches.")
+            ? gt`Searching…`
+            : gt`No settled thread matches.`
           : props.loading
-            ? gt("Loading…")
-            : gt("No settled threads.")
+            ? gt`Loading…`
+            : gt`No settled threads.`
       }
       workspaceNameOf={props.workspaceNameOf}
       onOpened={props.onOpened}
       footer={
         searching ? (
           search.isPending && tabs.length > 0 ? (
-            status(gt("Searching older threads…"))
+            status(gt`Searching older threads…`)
           ) : null
         ) : props.failed ? (
           <CommandItem value="settled:retry" onClick={props.onRetry}>
-            {gt("Older threads did not load. Retry")}
+            {gt`Older threads did not load. Retry`}
           </CommandItem>
         ) : props.loading && tabs.length > 0 ? (
-          status(gt("Loading…"))
+          status(gt`Loading…`)
         ) : remaining > 0 ? (
           <CommandItem value="settled:more" onClick={props.onShowMore}>
             <span className="text-muted-foreground">
-              {gt("Show {count} more ({remaining} left)", {
-                count: Math.min(SETTLED_PAGE_SIZE, remaining),
-                remaining,
-              })}
+              {gt`Show ${{ count: Math.min(SETTLED_PAGE_SIZE, remaining) }} more (${{ remaining }} left)`}
             </span>
           </CommandItem>
         ) : null

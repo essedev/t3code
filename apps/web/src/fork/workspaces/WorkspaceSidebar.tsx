@@ -198,10 +198,8 @@ export function WorkspaceSidebar() {
       toastManager.add({
         type: "warning",
         title:
-          target.to === "pinned"
-            ? gt("Cannot pin this workspace")
-            : gt("Cannot unpin this workspace"),
-        description: gt("This connection lacks permission to change the project."),
+          target.to === "pinned" ? gt`Cannot pin this workspace` : gt`Cannot unpin this workspace`,
+        description: gt`This connection lacks permission to change the project.`,
       });
       return;
     }
@@ -254,8 +252,8 @@ export function WorkspaceSidebar() {
               <HeaderIconButton
                 label={
                   activeWorkspace
-                    ? gt("New thread in {name}", { name: activeWorkspace.project.displayName })
-                    : gt("New thread")
+                    ? gt`New thread in ${{ name: activeWorkspace.project.displayName }}`
+                    : gt`New thread`
                 }
                 onClick={() => {
                   if (activeWorkspace) newThreadIn(activeWorkspace.project);
@@ -265,7 +263,7 @@ export function WorkspaceSidebar() {
                 <SquarePenIcon />
               </HeaderIconButton>
               <HeaderIconButton
-                label={gt("Add project")}
+                label={gt`Add project`}
                 onClick={() => openCommandPalette({ open: "add-project" })}
               >
                 <FolderPlusIcon />
@@ -308,10 +306,10 @@ export function WorkspaceSidebar() {
               {model.pinned.length > 0 || dragging !== null ? (
                 <WorkspaceList
                   container="pinned"
-                  label={gt("Pinned workspaces")}
+                  label={gt`Pinned workspaces`}
                   highlight={dropHighlight("pinned")}
                   workspaces={model.pinned}
-                  emptyLabel={gt("Drop here to pin.")}
+                  emptyLabel={gt`Drop here to pin.`}
                   rowProps={rowProps}
                 />
               ) : null}
@@ -395,10 +393,10 @@ export function WorkspaceSidebar() {
                   ) : null}
                   <WorkspaceList
                     container="ungrouped"
-                    label={gt("Workspaces")}
+                    label={gt`Workspaces`}
                     highlight={dropHighlight("ungrouped")}
                     workspaces={model.ungrouped}
-                    emptyLabel={gt("Drop here to take it out of its group.")}
+                    emptyLabel={gt`Drop here to take it out of its group.`}
                     rowProps={rowProps}
                   />
                 </div>
@@ -701,7 +699,7 @@ function GroupCard(props: {
         {props.renaming ? (
           <input
             autoFocus
-            aria-label={gt("Group name")}
+            aria-label={gt`Group name`}
             defaultValue={props.name}
             onFocus={(event) => event.currentTarget.select()}
             onBlur={(event) => props.onRename(event.currentTarget.value)}
@@ -761,7 +759,7 @@ function WorkspaceRow(props: WorkspaceRowProps) {
   const layout = useWorkspaceLayoutEditor();
   const { copyToClipboard } = useCopyToClipboard<{ path: string }>({
     onCopy: ({ path }) =>
-      toastManager.add({ type: "success", title: gt("Path copied"), description: path }),
+      toastManager.add({ type: "success", title: gt`Path copied`, description: path }),
   });
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: workspace.key,
@@ -785,17 +783,17 @@ function WorkspaceRow(props: WorkspaceRowProps) {
     const clicked = await settlePromise(() =>
       api.contextMenu.show(
         [
-          { id: "new-thread", label: gt("New thread") },
+          { id: "new-thread", label: gt`New thread` },
           ...(layout.canPin(project)
             ? [
                 project.pinned
-                  ? { id: "unpin", label: gt("Unpin workspace"), icon: "pin-off" }
-                  : { id: "pin", label: gt("Pin workspace"), icon: "pin" },
+                  ? { id: "unpin", label: gt`Unpin workspace`, icon: "pin-off" }
+                  : { id: "pin", label: gt`Pin workspace`, icon: "pin" },
               ]
             : []),
           {
             id: "move-to-group",
-            label: gt("Move to group"),
+            label: gt`Move to group`,
             separatorBefore: true,
             children: [
               ...props.groups.map((group) => ({
@@ -805,14 +803,14 @@ function WorkspaceRow(props: WorkspaceRowProps) {
               })),
               {
                 id: "group:new",
-                label: gt("New group…"),
+                label: gt`New group…`,
                 separatorBefore: props.groups.length > 0,
               },
             ],
           },
-          ...(currentGroupId !== null ? [{ id: "ungroup", label: gt("Remove from group") }] : []),
-          { id: "copy-path", label: gt("Copy path"), separatorBefore: true },
-          { id: "project-settings", label: gt("Project settings"), icon: "settings" },
+          ...(currentGroupId !== null ? [{ id: "ungroup", label: gt`Remove from group` }] : []),
+          { id: "copy-path", label: gt`Copy path`, separatorBefore: true },
+          { id: "project-settings", label: gt`Project settings`, icon: "settings" },
         ],
         position,
       ),
@@ -881,7 +879,7 @@ function WorkspaceRow(props: WorkspaceRowProps) {
           <ProjectFavicon project={project} className="size-4" />
           {project.pinned ? (
             <PinIcon
-              aria-label={gt("Pinned")}
+              aria-label={gt`Pinned`}
               className="absolute -right-1.5 -bottom-1 size-2.5 text-sidebar-muted-foreground"
             />
           ) : null}
@@ -891,9 +889,7 @@ function WorkspaceRow(props: WorkspaceRowProps) {
             <span className="min-w-0 flex-1 truncate text-sm font-medium">
               {project.displayName}
             </span>
-            {hasUnsentDraft ? (
-              <DraftIndicator label={gt("Unsent draft in this workspace")} />
-            ) : null}
+            {hasUnsentDraft ? <DraftIndicator label={gt`Unsent draft in this workspace`} /> : null}
             <StatusIcon status={workspace.status} />
             {openCount > 0 && jumpHint === null ? (
               <span className="shrink-0 text-xs tabular-nums text-sidebar-muted-foreground group-hover/workspace:invisible pointer-coarse:invisible">
@@ -923,14 +919,14 @@ function WorkspaceRow(props: WorkspaceRowProps) {
               <Button
                 size="icon-xs"
                 variant="ghost-muted"
-                aria-label={gt("New thread in {name}", { name: project.displayName })}
+                aria-label={gt`New thread in ${{ name: project.displayName }}`}
                 onClick={() => newThreadIn(project)}
               />
             }
           >
             <SquarePenIcon aria-hidden />
           </TooltipTrigger>
-          <TooltipPopup>{gt("New thread in {name}", { name: project.displayName })}</TooltipPopup>
+          <TooltipPopup>{gt`New thread in ${{ name: project.displayName }}`}</TooltipPopup>
         </Tooltip>
       </span>
     </li>

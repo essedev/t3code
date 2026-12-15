@@ -105,7 +105,11 @@ describe("claudeMcpServer", () => {
       const refused = yield* Effect.flip(
         servers.setEnabled!({ providerThread, server: "t3-code", enabled: false }),
       );
-      assert.include(String(refused.detail), "T3 Code's own MCP server");
+      assert.equal(refused._tag, "ProviderAdapterProtocolError");
+      assert.include(
+        refused._tag === "ProviderAdapterProtocolError" ? refused.detail : "",
+        "T3 Code's own MCP server",
+      );
       assert.deepEqual(calls, []);
     }).pipe(Effect.runPromise));
 });
@@ -159,6 +163,7 @@ describe("makeCodexMcpServers", () => {
       };
       const mcpServers = makeCodexMcpServers({
         driver: ProviderDriverKind.make("codex"),
+        ownServers: new Set(),
         listPage: (_, cursor) =>
           Effect.sync(() => {
             cursors.push(cursor);

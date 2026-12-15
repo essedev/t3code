@@ -7,8 +7,10 @@ import {
   type ForkMcpServersListInput,
   type ForkMcpServersResult,
   type ForkMcpServersUpdateInput,
+  type OrchestrationV2ProviderThread,
   type ThreadId,
 } from "@t3tools/contracts";
+import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -47,27 +49,24 @@ const SESSION_ENDED = "The agent session has ended. Send a message, then try aga
 // The CLI answers from memory; a session that stops answering must not leave a spinner forever.
 const LIST_TIMEOUT = "10 seconds";
 
-const make = Effect.gen(function* () {
-  const threadManagement = yield* ThreadManagementService.ThreadManagementService;
-  const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
+/** A thread's current provider thread and the live runtime of its session. */
+export interface ResolvedSession {
+  readonly providerThread: OrchestrationV2ProviderThread;
+  readonly runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime;
+}
 
-  /** The thread's current provider thread and its live runtime, if the session still runs. */
-  const resolve = Effect.fn("ForkMcpServers.resolve")(function* (threadId: ThreadId) {
-    const projection = yield* threadManagement.getThreadRecords(threadId, ["providerThreads"]);
-    const providerThread =
-      projection.providerThreads.find(
-        (candidate) => candidate.id === projection.thread.activeProviderThreadId,
-      ) ?? projection.providerThreads.at(-1);
-    if (providerThread?.providerSessionId == null) return null;
-    const runtime = Option.getOrUndefined(
-      yield* providerSessions.get(providerThread.providerSessionId),
-    );
-    if (runtime === undefined) return null;
-    return { providerThread, runtime };
-  });
+type ResolveError =
+  | Effect.Error<
+      ReturnType<ThreadManagementService.ThreadManagementService["Service"]["getThreadRecords"]>
+    >
+  | Effect.Error<ReturnType<ProviderSessionManager.ProviderSessionManagerV2["Service"]["get"]>>;
 
+/** The service over a lookup of the thread's running session; `null` when none runs. */
+export const makeService = (
+  resolve: (threadId: ThreadId) => Effect.Effect<ResolvedSession | null, ResolveError>,
+) => {
   const listResolved = Effect.fn("ForkMcpServers.listResolved")(function* (
-    resolved: Effect.Success<ReturnType<typeof resolve>>,
+    resolved: ResolvedSession | null,
     threadId: ThreadId,
   ) {
     if (resolved === null) return NO_SESSION;
@@ -169,6 +168,33 @@ const make = Effect.gen(function* () {
   );
 
   return ForkMcpServers.of({ list, update });
+};
+
+/** The provider thread that runs the thread now: its active one, else the latest. */
+export const currentProviderThread = (records: {
+  readonly thread: { readonly activeProviderThreadId: OrchestrationV2ProviderThread["id"] | null };
+  readonly providerThreads: ReadonlyArray<OrchestrationV2ProviderThread>;
+}) =>
+  records.providerThreads.find(
+    (candidate) => candidate.id === records.thread.activeProviderThreadId,
+  ) ?? records.providerThreads.at(-1);
+
+const make = Effect.gen(function* () {
+  const threadManagement = yield* ThreadManagementService.ThreadManagementService;
+  const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
+
+  const resolve = Effect.fn("ForkMcpServers.resolve")(function* (threadId: ThreadId) {
+    const projection = yield* threadManagement.getThreadRecords(threadId, ["providerThreads"]);
+    const providerThread = currentProviderThread(projection);
+    if (providerThread?.providerSessionId == null) return null;
+    const runtime = Option.getOrUndefined(
+      yield* providerSessions.get(providerThread.providerSessionId),
+    );
+    if (runtime === undefined) return null;
+    return { providerThread, runtime } satisfies ResolvedSession;
+  });
+
+  return makeService(resolve);
 });
 
 export const layer = Layer.effect(ForkMcpServers, make);

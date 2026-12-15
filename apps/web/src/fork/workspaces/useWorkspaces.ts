@@ -16,7 +16,8 @@ import { useComposerDraftStore } from "../../composerDraftStore";
 import { useProjectPin } from "../../hooks/useProjectGroupUpdate";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
 
-import { filterSidebarV2VisibleThreads, useSnoozeWakeClock } from "../../components/Sidebar.logic";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
+import { useSnoozeWakeClock } from "../../components/Sidebar.logic";
 import { toastManager } from "../../components/ui/toast";
 import { useSidebar } from "../../components/ui/sidebar";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -89,7 +90,7 @@ export function useWorkspaceSidebarModel(): WorkspaceSidebarModel {
   return buildWorkspaceSidebarModel({
     resolve,
     projects,
-    threads: filterSidebarV2VisibleThreads(threads, null, delegatedUnderParent),
+    threads: filterVisibleThreadListThreads(threads, { delegatedUnderParent }),
     lastVisitedAtByKey,
     groups: workspaceGroups,
     workspaceOrder,
