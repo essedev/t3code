@@ -74,6 +74,7 @@ import {
   removeWorkspaceGroup,
   renameWorkspaceGroup,
   stepThrough,
+  WORKSPACE_DROP_ATTRIBUTE,
   type Workspace,
   type WorkspaceContainer,
   type WorkspaceSidebarModel,
@@ -862,6 +863,7 @@ function WorkspaceRow(props: WorkspaceRowProps) {
       <button
         type="button"
         {...listeners}
+        {...{ [WORKSPACE_DROP_ATTRIBUTE]: workspace.key }}
         aria-current={active ? "page" : undefined}
         onClick={() => openWorkspace(workspace)}
         onContextMenu={(event) => {
@@ -869,7 +871,7 @@ function WorkspaceRow(props: WorkspaceRowProps) {
           void openMenu({ x: event.clientX, y: event.clientY });
         }}
         className={cn(
-          "flex w-full cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex w-full cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70",
           active
             ? "bg-sidebar-row-active text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70"
             : "text-sidebar-foreground hover:bg-sidebar-row-hover",

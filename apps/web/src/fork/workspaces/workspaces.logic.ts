@@ -426,6 +426,25 @@ export function reorderTabs(
   return arrayMove(tabs, from, to).map((tab) => tab.key);
 }
 
+/** Marks a sidebar workspace row, by workspace key, as a place to drop a dragged tab. */
+export const WORKSPACE_DROP_ATTRIBUTE = "data-fork-workspace-drop";
+
+/**
+ * The project a thread dropped on workspace `project` moves to: its member in the thread's
+ * environment, or null when the thread already belongs to the workspace or it has no member there
+ * that takes threads. Mirrors upstream's drop on a project folder.
+ */
+export function tabMoveDestination(
+  project: Pick<SidebarProjectSnapshot, "memberProjects">,
+  thread: Pick<EnvironmentThreadShell, "environmentId" | "projectId">,
+): ProjectId | null {
+  const members = project.memberProjects.filter(
+    (member) => member.environmentId === thread.environmentId,
+  );
+  if (members.some((member) => member.id === thread.projectId)) return null;
+  return members.find((member) => !member.archivedAt && !member.isScratch)?.id ?? null;
+}
+
 /** The tab to show after closing `key`: the one to its right, else to its left, else none. */
 export function tabAfterClosing(tabs: readonly WorkspaceTab[], key: string): WorkspaceTab | null {
   const index = tabs.findIndex((tab) => tab.key === key);
