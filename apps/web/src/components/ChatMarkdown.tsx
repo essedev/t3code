@@ -1189,7 +1189,7 @@ function useChatMarkdownState(
         }
         onOpenInSystemBrowser={
           systemBrowser.available && isBrowserPreviewFile(fileLinkMeta.filePath)
-            ? () => void systemBrowser.open(async () => (await resolveHostPath()).absolutePath)
+            ? () => void systemBrowser.open(async () => (await resolveHostPath()).absolutePath, cwd)
             : undefined
         }
       >

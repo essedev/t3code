@@ -164,7 +164,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     if (absolutePath === null || environmentId === null) return;
     if (action === "open-in-system-browser") {
-      await systemBrowser.open(() => absolutePath);
+      await systemBrowser.open(() => absolutePath, target.workspaceRoot);
       return;
     }
 
