@@ -51,6 +51,11 @@ file lacks "fork" in its path.
   `systemBrowser` launch.
 - `apps/server/src/project/ProjectFaviconResolver.ts`: when the root has no icon, tries the subfolders
   `forkProjectFavicon.ts` finds.
+- `apps/server/src/provider/Drivers/codexUsage.ts`: upstream's #55570, so the usage page counts
+  archived Codex sessions too. Cherry-picked as is: this row and the other three that cite #55570
+  go away at the next rebase on v0.1.17 or later.
+- `apps/server/src/usage/UsageService.ts`: #55570, as `codexUsage.ts`.
+- `apps/server/src/usage/UsageService.test.ts`: #55570, as `codexUsage.ts`.
 - `apps/server/src/ws.ts`: the `fork.mcpServers.*` handlers.
 - `apps/server/src/ws.test.ts`: mocks that service in the server layer.
 - `apps/web/src/components/AppSidebarLayout.tsx`: mounts the workspace sidebar when it is on.
@@ -108,6 +113,7 @@ file lacks "fork" in its path.
 - `packages/contracts/src/settings.ts`: the `fork` key in server settings and their patch.
 - `packages/provider-core/src/server/ProviderAdapter.ts`: the optional `mcpServers` runtime field,
   typed in `forkMcpServers.ts` beside it.
+- `packages/provider-core/src/server/usage.ts`: #55570, as `codexUsage.ts`.
 - `CLAUDE.md`: imports this README.
 
 ## Branches and remotes
