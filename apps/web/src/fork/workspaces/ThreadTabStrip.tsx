@@ -8,13 +8,27 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
-import { closestCenter, DndContext, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import {
+  closestCenter,
+  DndContext,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AlarmClockIcon, CheckIcon, ChevronDownIcon, PinIcon, SquarePenIcon } from "lucide-react";
 import { msg, T, useGT } from "gt-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { deadlineAfter } from "@t3tools/client-runtime/clock";
 
@@ -128,7 +142,8 @@ function ThreadTabStripContent(props: {
       : null;
   const tabs = peekTab ? [...openTabs, peekTab] : openTabs;
 
-  const tabDrag = useTabDragOutOfStrip(workspace);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const tabDrag = useTabDragOutOfStrip(stripRef, workspace);
 
   useThreadTabShortcuts({ tabs, activeKey, routeRef: props, onOpen: openThread });
   const modifiers = useShortcutModifierState();
@@ -197,7 +212,7 @@ function ThreadTabStripContent(props: {
   };
   return (
     <div
-      ref={tabDrag.stripRef}
+      ref={stripRef}
       data-thread-tab-strip
       className="flex h-8 shrink-0 items-start gap-1 border-b border-border px-2 sm:px-3"
     >
@@ -210,7 +225,7 @@ function ThreadTabStripContent(props: {
           sensors={tabDrag.sensors}
           collisionDetection={closestCenter}
           modifiers={TAB_DRAG_MODIFIERS}
-          onDragStart={({ active }) => tabDrag.start(String(active.id))}
+          onDragStart={tabDrag.onDragStart}
           onDragEnd={onDragEnd}
         >
           <SortableContext
@@ -290,10 +305,12 @@ function ThreadTabStripContent(props: {
  * it opens Move to project with that project picked, elsewhere it drops the thread as context
  * (the composer). Inside the strip the drag reorders the tabs.
  */
-function useTabDragOutOfStrip(workspace: Workspace | null) {
+function useTabDragOutOfStrip(
+  stripRef: RefObject<HTMLDivElement | null>,
+  workspace: Workspace | null,
+) {
   const gt = useGT();
   const model = useWorkspaceSidebarModel();
-  const stripRef = useRef<HTMLDivElement>(null);
   const dragged = useRef<WorkspaceTab | null>(null);
   const moveOverRow = useRef<HTMLElement | null>(null);
 
@@ -353,13 +370,11 @@ function useTabDragOutOfStrip(workspace: Workspace | null) {
   const sensors = useSensors(
     useSensor(SidebarPointerSensor, { distance: 6, onAttach: noop, onFinish, onMove, onDrop }),
   );
-  return {
-    stripRef,
-    sensors,
-    start: (key: string) => {
-      dragged.current = workspace?.openTabs.find((tab) => tab.key === key) ?? null;
-    },
-  };
+  const onDragStart = useStableCallback(({ active }: DragStartEvent) => {
+    const key = String(active.id);
+    dragged.current = workspace?.openTabs.find((tab) => tab.key === key) ?? null;
+  });
+  return { sensors, onDragStart };
 }
 
 function StripIconButton(props: {
