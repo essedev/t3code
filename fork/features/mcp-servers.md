@@ -24,7 +24,7 @@ Other agents have no `mcpServers` runtime: the panel says the agent can't show i
   the server until it restarts. Claude drops a server it was told to skip from its status, so the
   panel adds the list's servers the session doesn't report, as off. T3 Code can only add "off"
   rules, so a server off for another reason (the agent's own config) gets Turn on only where the
-  session switches live. A server waiting for a sign-in keeps the sign-in action's own Turn off.
+  session switches live.
 - A server that T3 Code's own settings give the agent (Settings → Tools) is switched there, not
   here: the panel marks it and links to Settings. T3 Code's own `t3-code` server has
   no actions at all.
@@ -34,7 +34,7 @@ Other agents have no `mcpServers` runtime: the panel says the agent can't show i
   config from disk for all loaded threads and applies it on each thread's next turn: not a
   reconnect of one server, and untested against the servers T3 Code passes per thread, so the
   panel does not offer it. The app-server has no per-server toggle.
-- Sign in reuses upstream's MCP sign-in (`McpSignInAction`, `McpSignInCard`). The panel rereads the list when a
+- Sign in reuses upstream's MCP sign-in (`McpSessionSignIn`, `McpSignInCard`). The panel rereads the list when a
   server's sign-in finishes and whenever the window regains focus, so a server turns green without
   Refresh.
 - Upstream's sign-in asks for the address the browser lands on, because the agent may run on

@@ -17,7 +17,7 @@ import { part, plural, T, useGT, useMessages } from "gt-react";
 import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { McpSignInAction } from "~/components/chat/McpSignInAction";
+import { McpSessionSignIn } from "~/components/chat/McpSignInAction";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
@@ -218,7 +218,11 @@ function McpServerRow(props: {
   // T3 Code can only add "off" rules: a server off for another reason (the agent's own config, or a
   // session started while T3 had it off) comes back on only in a session the agent switches live.
   const offInAgentConfig = server.status === "disabled" && server.offInT3 !== true;
+  const canSignIn = useAtomValue(
+    threadEnvironment.mcpSignInStart.permissionAtom(props.environmentId),
+  );
   const showsSignIn =
+    canSignIn &&
     server.status === "needs-auth" &&
     !fromClaudeAi &&
     capabilities.signIn &&
@@ -227,8 +231,6 @@ function McpServerRow(props: {
     props.canToggle &&
     server.ownedByT3 !== true &&
     !fromT3Settings &&
-    // The sign-in action carries its own Turn off.
-    !showsSignIn &&
     (!offInAgentConfig || capabilities.toggle);
   const { onSignedIn } = props;
   const signedIn = useAtomValue(
@@ -296,13 +298,14 @@ function McpServerRow(props: {
       <div className="flex shrink-0 items-center gap-1">
         {busy === server.name ? <Spinner size="sm" tone="muted" /> : null}
         {showsSignIn && props.providerThreadId !== null ? (
-          <McpSignInAction
-            environmentId={props.environmentId}
-            threadId={props.threadId}
-            providerThreadId={props.providerThreadId}
-            server={server.name}
-            noticeAt={props.listedAt}
-          />
+          // Upstream's inline button takes the size of the text around it.
+          <span className="px-2 text-sm">
+            <McpSessionSignIn
+              environmentId={props.environmentId}
+              target={{ threadId: props.threadId, providerThreadId: props.providerThreadId }}
+              server={server.name}
+            />
+          </span>
         ) : null}
         {actionable && capabilities.reconnect && server.status !== "disabled" ? (
           <Button
