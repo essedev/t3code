@@ -1,11 +1,7 @@
-import {
-  ProviderDriverKind,
-  ProviderSessionId,
-  ProviderThreadId,
-  ThreadId,
-  type ForkMcpServer,
-  type OrchestrationV2ProviderThread,
-} from "@t3tools/contracts";
+import { ProviderSessionId, ProviderThreadId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ForkMcpServer } from "@t3tools/contracts/forkMcpServers";
+import type { OrchestrationV2ProviderThread } from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { assert, describe, it } from "@effect/vitest";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Effect from "effect/Effect";
@@ -34,7 +30,7 @@ const activeProviderThread = {
 } as OrchestrationV2ProviderThread;
 
 function makeLayer(input: {
-  readonly runtime: Partial<ProviderAdapter.ProviderAdapterV2SessionRuntime> | null;
+  readonly runtime: Partial<ProviderAdapter.ProviderAdapterSessionRuntime> | null;
   readonly disabledAgentMcpServers?: ReadonlyArray<string>;
 }) {
   return Layer.effect(
@@ -48,7 +44,7 @@ function makeLayer(input: {
                 ? null
                 : {
                     providerThread: activeProviderThread,
-                    runtime: input.runtime as ProviderAdapter.ProviderAdapterV2SessionRuntime,
+                    runtime: input.runtime as ProviderAdapter.ProviderAdapterSessionRuntime,
                   },
             ),
           settings,

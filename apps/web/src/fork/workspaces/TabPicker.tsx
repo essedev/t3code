@@ -3,8 +3,9 @@
  * strip's `+N`, built on the command palette's parts so they look and type like Cmd+K.
  */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { snoozeWakeLabel } from "@t3tools/client-runtime/state/thread-settled";
-import { msg, useGT } from "gt-react";
+import { msg, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -19,7 +20,7 @@ import {
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { useThreadRouteRef } from "../../hooks/useThreadRouteTarget";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
+import type { MessageResolver } from "../../i18n/messages";
 import { DraftIndicator, StatusIcon } from "./WorkspaceParts";
 import { reportThreadAction, useWorkspaceNavigation } from "./useWorkspaces";
 import { searchTabs, type WorkspaceTab } from "./workspaces.logic";
@@ -35,12 +36,12 @@ export interface TabPickerSection {
 }
 
 // Clock reads live outside components; the purity lint cannot tell them from render reads.
-function wakeLabel(snoozedUntil: string): string {
-  return snoozeWakeLabel(snoozedUntil, { now: new Date().toISOString() });
+function wakeLabel(snoozedUntil: string, messages: MessageResolver): string {
+  return snoozeWakeLabel(snoozedUntil, { now: new Date().toISOString() }, messages);
 }
 
-function settledLabel(tab: WorkspaceTab): string {
-  return formatRelativeTimeLabel(tab.thread.settledAt ?? tab.thread.updatedAt);
+function settledLabel(tab: WorkspaceTab, messages: MessageResolver): string {
+  return formatRelativeTimeLabel(tab.thread.settledAt ?? tab.thread.updatedAt, messages);
 }
 
 /**
@@ -122,6 +123,7 @@ function TabPickerItem(props: {
   readonly onOpened?: () => void;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const { tab, kind } = props;
   const { openThread } = useWorkspaceNavigation();
   const { unsnoozeThread, unsettleThread } = useThreadActions();
@@ -135,9 +137,9 @@ function TabPickerItem(props: {
     .join(" · ");
   const when =
     kind === "snoozed" && tab.thread.snoozedUntil
-      ? wakeLabel(tab.thread.snoozedUntil)
+      ? wakeLabel(tab.thread.snoozedUntil, messages)
       : kind === "settled"
-        ? settledLabel(tab)
+        ? settledLabel(tab, messages)
         : null;
   const action =
     kind === "snoozed"

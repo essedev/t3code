@@ -3,16 +3,16 @@
  * session that runs the thread. Like `McpSignIn.ts`, it never starts a session. Turning a server on
  * or off saves upstream's `disabledAgentMcpServers`, so the choice outlives the session.
  */
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   type ForkMcpServer,
   ForkMcpServersError,
   type ForkMcpServersListInput,
   type ForkMcpServersResult,
   type ForkMcpServersUpdateInput,
-  type OrchestrationV2ProviderThread,
-  type ServerSettings,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/forkMcpServers";
+import type { OrchestrationV2ProviderThread } from "@t3tools/contracts/orchestrationV2";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { isT3McpServer } from "@t3tools/shared/agentTools";
 import * as Context from "effect/Context";
@@ -58,7 +58,7 @@ const LIST_TIMEOUT = "10 seconds";
 /** A thread's current provider thread and the live runtime of its session. */
 export interface ResolvedSession {
   readonly providerThread: OrchestrationV2ProviderThread;
-  readonly runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime;
+  readonly runtime: ProviderAdapter.ProviderAdapterSessionRuntime;
 }
 
 type ResolveError =

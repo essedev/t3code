@@ -1,5 +1,5 @@
 import type { WorkLogPresentationEntry } from "@t3tools/client-runtime/work-log/presentation";
-import { RunId, ThreadId, TurnItemId } from "@t3tools/contracts";
+import { RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 

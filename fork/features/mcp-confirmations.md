@@ -15,7 +15,7 @@ content; a reply missing a required field is sent as cancel.
 - `apps/server/src/provider/forkMcpElicitationForm.ts` turns the form into questions with the
   parser the ACP providers already use (`provider-acp/server/elicitationForm.ts`), so every
   provider asks the same form the same way.
-- Claude (`ClaudeAdapterV2.ts`) and Codex (`CodexAdapterV2.ts`) call it where upstream cancels.
+- Claude (`ClaudeAdapter.ts`) and Codex (`CodexAdapter.ts`) call it where upstream cancels.
   Codex asks even in Full access: a form needs a person's answer, not an approval.
 - ACP providers (Cursor, Grok, Kiro and the rest) already asked forms upstream.
 

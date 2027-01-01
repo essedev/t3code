@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { Provider, Story, Thread } from "../Story.ts";
-import type { CommandBuilder } from "../ThreadCommands.ts";
+import { Provider, Story, Thread } from "../testkit/story/Story.ts";
+import type { CommandBuilder } from "../testkit/story/ThreadCommands.ts";
 
 const promote = (threadId: ReturnType<typeof Thread.ref>): CommandBuilder => ({
   _tag: "CommandBuilder",

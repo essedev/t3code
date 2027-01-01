@@ -6007,21 +6007,14 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
           yield* h.runtime.respondToRuntimeRequest({ requestId: req4.id, decision: "decline" });
           assert.deepEqual(yield* Fiber.join(otherMsg), { action: "decline" });
 
-          // URL and value forms cancel immediately without a card
+          // URL forms cancel immediately without a card
           const countBeforeUnsupported = h.harness.requests().length;
-          for (const unsupported of [
-            { ...approvalOnly, mode: "url", url: "https://example.com/auth" },
-            {
-              ...approvalOnly,
-              requestedSchema: {
-                type: "object",
-                properties: { reason: { type: "string" } },
-                required: ["reason"],
-              },
-            },
-          ] satisfies ReadonlyArray<ElicitationRequest>) {
-            assert.deepEqual(yield* h.claude.requestElicitation(unsupported), { action: "cancel" });
-          }
+          const unsupported = {
+            ...approvalOnly,
+            mode: "url",
+            url: "https://example.com/auth",
+          } satisfies ElicitationRequest;
+          assert.deepEqual(yield* h.claude.requestElicitation(unsupported), { action: "cancel" });
           assert.equal(h.harness.requests().length, countBeforeUnsupported);
 
           // SDK abort withdraws open card
@@ -6045,6 +6038,74 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
             h.runtime.respondToRuntimeRequest({ requestId: req5.id, decision: "accept" }),
           );
         }).pipe(Effect.provide(layerAdapterTest)),
+    );
+
+    it.effect("asks a form the card cannot fill and replies with its answers", () =>
+      Effect.gen(function* () {
+        const h = yield* makeClaudeHarness();
+        yield* h.startTurn("Delete the silent recordings.");
+        // A confirmation with a required yes/no field, as Nexus asks before deleting.
+        const confirmation: ElicitationRequest = {
+          serverName: "nexus",
+          message: "Delete 80 transcriptions?",
+          mode: "form",
+          requestedSchema: {
+            type: "object",
+            properties: {
+              confirmed: {
+                type: "boolean",
+                title: "Confirm?",
+                description: "Yes runs the operation, no cancels it.",
+              },
+            },
+            required: ["confirmed"],
+          },
+        };
+
+        const answer = yield* h.claude.requestElicitation(confirmation).pipe(Effect.forkScoped);
+        const request = yield* h.harness.awaitRequest();
+        assert.equal(request.kind, "user_input");
+        const card = yield* h.harness.awaitEventOf(
+          "turn_item.updated",
+          (e) => e.turnItem.type === "user_input_request",
+        );
+        assert.deepEqual(
+          card.turnItem.type === "user_input_request"
+            ? card.turnItem.questions.map(({ id, header, question, options }) => ({
+                id,
+                header,
+                question,
+                options: options.map(({ label, value }) => ({ label, value })),
+              }))
+            : [],
+          [
+            {
+              id: "confirmed",
+              header: "Confirm?",
+              question: "Delete 80 transcriptions?\n\nYes runs the operation, no cancels it.",
+              options: [
+                { label: "Yes", value: "Yes" },
+                { label: "No", value: "No" },
+              ],
+            },
+          ],
+        );
+        assert.isUndefined(answer.pollUnsafe());
+        yield* h.runtime.respondToRuntimeRequest({
+          requestId: request.id,
+          answers: { confirmed: "Yes" },
+        });
+        assert.deepEqual(yield* Fiber.join(answer), {
+          action: "accept",
+          content: { confirmed: true },
+        });
+
+        // Without an answer to a required field the reply cannot be built, so it is no reply.
+        const unanswered = yield* h.claude.requestElicitation(confirmation).pipe(Effect.forkScoped);
+        const second = yield* h.harness.awaitRequest((r) => r.id !== request.id);
+        yield* h.runtime.respondToRuntimeRequest({ requestId: second.id, answers: {} });
+        assert.deepEqual(yield* Fiber.join(unanswered), { action: "cancel" });
+      }).pipe(Effect.provide(layerAdapterTest)),
     );
 
     it.effect("shows T3 Code's own recorded approval without server name and asks every time", () =>

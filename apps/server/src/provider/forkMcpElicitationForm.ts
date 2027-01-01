@@ -2,10 +2,8 @@
  * MCP elicitation forms the consent card cannot answer, asked as user input questions instead of
  * cancelled. The Claude and Codex adapters call it where upstream gives up on such a request.
  */
-import type {
-  OrchestrationV2UserInputQuestion,
-  ProviderUserInputAnswers,
-} from "@t3tools/contracts";
+import type { OrchestrationV2UserInputQuestion } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderUserInputAnswers } from "@t3tools/contracts/providerPolicy";
 import { parseElicitationForm } from "@t3tools/provider-acp/server/elicitationForm";
 
 /** One answer in an elicitation reply, as MCP types form content. */

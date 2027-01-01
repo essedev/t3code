@@ -10,6 +10,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { McpServerIcon } from "../McpServerIcon";
 import { Button } from "../ui/button";
 import { useMcpSignInDialog } from "./McpSignInDialog";
+import { useMcpSignInFinishedInBrowser } from "../../fork/mcp/useMcpSignInFinishedInBrowser";
 import { WorkLogRow } from "./WorkLog";
 
 /**
@@ -47,7 +48,7 @@ export function McpSignInCard({
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, { reportFailure: false });
   const complete = useAtomCommand(threadEnvironment.mcpSignInComplete, { reportFailure: false });
   const input = { threadId, providerThreadId, server };
-  const { begin, dialog } = useMcpSignInDialog({
+  const { begin, dialog, waiting, done } = useMcpSignInDialog({
     server,
     start: async () => {
       const result = await start({ environmentId, input });
@@ -62,6 +63,7 @@ export function McpSignInCard({
         : { ok: true, value: result.value };
     },
   });
+  useMcpSignInFinishedInBrowser(waiting, done);
   const icon = <McpServerIcon icon={listed?.icon} />;
 
   if (signedIn || !allowed) {

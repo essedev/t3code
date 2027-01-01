@@ -6,7 +6,8 @@ import {
   workEntryViewedImagePath,
   type WorkLogPresentationEntry,
 } from "@t3tools/client-runtime/work-log/presentation";
-import type { AssetResource, OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { AssetResource } from "@t3tools/contracts/assets";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { toolOutputImages } from "@t3tools/shared/toolOutput";
 
 /** The asset of an image saved in a tool item's output. */

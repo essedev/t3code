@@ -25,39 +25,33 @@ fork adds need no row: they cannot conflict, and they carry "fork" in their path
 file lacks "fork" in its path.
 
 - `apps/desktop/src/boot.ts`: telemetry and OpenTelemetry export off by default (DECISIONS #5).
-- `apps/server/integration/wireTransferBenchmark.integration.test.ts`: mocks the `fork.mcpServers.*`
-  service in the server it builds.
 - `apps/server/src/auth/RpcAuthorization.ts`: scopes of `fork.mcpServers.list` and
   `fork.mcpServers.update` ([MCP servers](features/mcp-servers.md)).
 - `apps/server/src/observability/RpcInstrumentation.ts`: their `provider` category.
-- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: asks an MCP form the approval
+- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts`: asks an MCP form the approval
   card cannot fill through `forkMcpElicitationForm.ts`
   ([MCP confirmations](features/mcp-confirmations.md), DECISIONS #11); `toggleMcpServer` on the
   query wrapper and the `mcpServers` runtime field from `provider/forkMcpServers.ts`
   ([MCP servers](features/mcp-servers.md)).
-- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts`: that form, asked and answered.
-- `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: the same for Codex; its user input
+- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts`: `toggleMcpServer` in the query session
+  type.
+- `apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts`: that form, asked and answered.
+- `apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts`: the same for Codex; its user input
   artifacts take questions already in T3's shape; the `mcpServers` runtime field, which pages
   `mcpServerStatus/list`.
-- `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.test.ts`: that form in Full access.
+- `apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts`: that form in Full access.
 - `apps/server/src/environment/ServerEnvironment.ts`: advertises `sideChatPromotion`
   ([side chat promotion](features/side-chat-promotion.md), DECISIONS #10).
 - `apps/server/src/orchestration-v2/Orchestrator.ts`: the `thread.side-chat.promote` command and
   its parent lock.
 - `apps/server/src/orchestration-v2/runtimeLayer.ts`: provides `mcpApps/forkMcpServers.ts`.
 - `apps/server/src/orchestration-v2/runtimeLayer.test.ts`: a promotion waits for the parent's lock.
-- `apps/server/src/orchestration-v2/testkit/OrchestratorScenario.ts`: routes the new command.
 - `apps/server/src/process/externalLauncher.ts`: mounts `forkSystemBrowser.ts` for the
   `systemBrowser` launch.
 - `apps/server/src/project/ProjectFaviconResolver.ts`: when the root has no icon, tries the subfolders
   `forkProjectFavicon.ts` finds.
-- `apps/server/src/provider/Drivers/codexUsage.ts`: upstream's #55570, so the usage page counts
-  archived Codex sessions too. Cherry-picked as is: this row and the other three that cite #55570
-  go away at the next rebase on v0.1.17 or later.
-- `apps/server/src/usage/UsageService.ts`: #55570, as `codexUsage.ts`.
-- `apps/server/src/usage/UsageService.test.ts`: #55570, as `codexUsage.ts`.
 - `apps/server/src/ws.ts`: the `fork.mcpServers.*` handlers.
-- `apps/server/src/ws.test.ts`: mocks that service in the server layer.
+- `apps/server/testkit/OrchestratorScenario.ts`: routes the side chat promotion command.
 - `apps/web/src/components/AppSidebarLayout.tsx`: mounts the workspace sidebar when it is on.
 - `apps/web/src/components/ChatMarkdown.tsx`: "Open in system browser" on chat file links.
 - `apps/web/src/components/ChatView.tsx`: mounts the thread tab strip under the chat header.
@@ -67,8 +61,9 @@ file lacks "fork" in its path.
 - `apps/web/src/components/chat/McpSignInAction.tsx`: mounts `fork/mcp/useMcpSignInFinishedInBrowser.ts`,
   which closes the dialog when the browser already finished the sign-in
   ([MCP servers](features/mcp-servers.md)).
-- `apps/web/src/components/chat/McpSignInDialog.tsx`: its hook also returns whether the dialog
-  waits for the address and how to finish it, for the hook above.
+- `apps/web/src/components/chat/McpSignInCard.tsx`: mounts the same hook.
+- `apps/web/src/components/chat/McpSignInDialog.tsx`: its hook also returns the sign-in that waits for
+  the address and how to finish it, for the hook above.
 - `apps/web/src/components/chat/MessagesTimeline.logic.ts`: the viewed-images row carries each
   image's saved copy from `fork/viewedImages.ts`.
 - `apps/web/src/components/chat/SideThreadPane.tsx`: mounts `fork/SideChatPromotion.tsx` (the "Make
@@ -100,20 +95,19 @@ file lacks "fork" in its path.
   panel.
 - `docs/user/thread-sidebar.md`: "Make main thread" in the side chats section.
 - `packages/client-runtime/src/operations/commands.ts`: `promoteSideChat`.
-- `packages/client-runtime/src/state/commandPermissions.test.ts`: `fork.mcpServers.update` needs
-  the providers-manage grant.
 - `packages/client-runtime/src/state/threadCommands.ts`: its `promoteSideChat` command atom.
+- `packages/client-runtime/stories/CommandPermissions.story.ts`: `fork.mcpServers.update` needs the
+  providers-manage grant.
+- `packages/contracts/package.json`: exports `forkSettings.ts` and `forkMcpServers.ts`.
 - `packages/contracts/src/clientRpcPermissions.ts`: guards `fork.mcpServers.update`, with the
   settings grant too when it turns a server on or off.
 - `packages/contracts/src/editor.ts`: the `systemBrowser` flag of the launch input.
 - `packages/contracts/src/environment.ts`: the `sideChatPromotion` capability.
-- `packages/contracts/src/index.ts`: exports `forkSettings.ts` and `forkMcpServers.ts`.
 - `packages/contracts/src/orchestrationV2.ts`: the `thread.side-chat.promote` command schema.
 - `packages/contracts/src/rpc.ts`: the `fork.mcpServers.list` and `fork.mcpServers.update` methods.
 - `packages/contracts/src/settings.ts`: the `fork` key in server settings and their patch.
 - `packages/provider-core/src/server/ProviderAdapter.ts`: the optional `mcpServers` runtime field,
   typed in `forkMcpServers.ts` beside it.
-- `packages/provider-core/src/server/usage.ts`: #55570, as `codexUsage.ts`.
 - `CLAUDE.md`: imports this README.
 
 ## Branches and remotes
@@ -190,7 +184,7 @@ there. They work again from the next release that takes an upstream version.
 - The local pnpm records `@pnpm/exe` in `pnpm-lock.yaml`, and the pre-commit hook runs `vp`, which
   writes it and stages it into whatever is being committed. `release.sh` then refuses it as an
   unlisted upstream file. After a commit, check `git show --stat HEAD`; if the lockfile is there,
-  `git checkout v0.1.16 -- pnpm-lock.yaml` (the upstream base) and amend with `--no-verify`, the
+  `git checkout v0.1.18 -- pnpm-lock.yaml` (the upstream base) and amend with `--no-verify`, the
   one case where the hook is skipped; `release.sh` does the same for its changelog commit. Never add
   the lockfile to the differences table.
 - Builds are self-signed, not notarized: they run because a local build has no quarantine flag.

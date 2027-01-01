@@ -1,4 +1,5 @@
-import { ProviderDriverKind, type OrchestrationV2ProviderThread } from "@t3tools/contracts";
+import type { OrchestrationV2ProviderThread } from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { assert, describe, it } from "@effect/vitest";
 import type * as CodexSchema from "effect-codex-app-server/schema";
 import * as Effect from "effect/Effect";
@@ -11,8 +12,8 @@ import {
 } from "./forkMcpServers.ts";
 
 const codexEntry = (
-  overrides: Partial<CodexSchema.V2ListMcpServerStatusResponse__McpServerStatus>,
-): CodexSchema.V2ListMcpServerStatusResponse__McpServerStatus => ({
+  overrides: Partial<CodexSchema.V2ListMcpServerStatusResponse["data"][number]>,
+): CodexSchema.V2ListMcpServerStatusResponse["data"][number] => ({
   name: "nexus",
   authStatus: "unsupported",
   resources: [],

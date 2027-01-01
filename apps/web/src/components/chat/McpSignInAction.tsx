@@ -123,7 +123,7 @@ export function McpSessionSignIn({
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, { reportFailure: false });
   const complete = useAtomCommand(threadEnvironment.mcpSignInComplete, { reportFailure: false });
   const input = target && { ...target, server };
-  const { begin, dialog } = useMcpSignInDialog(
+  const { begin, dialog, waiting, done } = useMcpSignInDialog(
     input
       ? {
           server,
@@ -148,6 +148,7 @@ export function McpSessionSignIn({
         }
       : null,
   );
+  useMcpSignInFinishedInBrowser(waiting, done);
   return (
     <>
       {target ? (

@@ -1,5 +1,5 @@
 import { mediaFileReference } from "@t3tools/client-runtime/media-reference";
-import type { AssetResource } from "@t3tools/contracts";
+import type { AssetResource } from "@t3tools/contracts/assets";
 
 /**
  * The signed asset a remote environment's file opens through. A workspace-relative path lets an

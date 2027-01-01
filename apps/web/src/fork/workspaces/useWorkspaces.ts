@@ -7,11 +7,10 @@ import {
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
-import type { ForkWorkspaceGroup } from "@t3tools/contracts";
+import type { ForkWorkspaceGroup } from "@t3tools/contracts/forkSettings";
 import { useRouter } from "@tanstack/react-router";
-import { msg, useMessages } from "gt-react";
+import { getMessages, msg, useMessages } from "gt-react";
 
-import { m } from "../../i18n/messages";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { useProjectPin } from "../../hooks/useProjectGroupUpdate";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
@@ -190,6 +189,7 @@ export async function reportThreadAction(
   const result = await run();
   if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
     const error = squashAtomCommandFailure(result);
+    const m = await getMessages();
     toastManager.add({
       type: "error",
       title: m(title),

@@ -1,5 +1,5 @@
 /** The command palette row that opens the fork's MCP panel for the open thread. */
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
 import { ServerIcon } from "lucide-react";
 

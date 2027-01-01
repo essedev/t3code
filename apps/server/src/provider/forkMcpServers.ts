@@ -3,12 +3,9 @@
  * its live session, and these turn the agent's MCP status into the panel's servers and actions.
  */
 import type { McpServerStatus as ClaudeMcpServerStatus } from "@anthropic-ai/claude-agent-sdk";
-import type {
-  ForkMcpServer,
-  ForkMcpServerStatus,
-  OrchestrationV2ProviderThread,
-  ProviderDriverKind,
-} from "@t3tools/contracts";
+import type { ForkMcpServer, ForkMcpServerStatus } from "@t3tools/contracts/forkMcpServers";
+import type { OrchestrationV2ProviderThread } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import type * as CodexSchema from "effect-codex-app-server/schema";
 import * as Effect from "effect/Effect";
@@ -111,17 +108,17 @@ export function makeClaudeMcpServers<E>(input: {
     { readonly query: ClaudeMcpServersQuery<E> },
     ProviderAdapter.ProviderAdapterSessionStoppedError
   >;
-}): ProviderAdapter.ProviderAdapterV2McpServers {
+}): ProviderAdapter.ProviderAdapterMcpServers {
   const { driver, liveQuery, ownServers } = input;
   return {
-    list: Effect.fn("ClaudeAdapterV2.mcpServers.list")(
+    list: Effect.fn("ClaudeAdapter.mcpServers.list")(
       function* ({ providerThread }) {
         const { query } = yield* liveQuery(providerThread);
         return (yield* query.mcpServerStatus).map((status) => claudeMcpServer(status, ownServers));
       },
       Effect.mapError(protocolError(driver, "Failed to list Claude MCP servers.")),
     ),
-    reconnect: Effect.fn("ClaudeAdapterV2.mcpServers.reconnect")(
+    reconnect: Effect.fn("ClaudeAdapter.mcpServers.reconnect")(
       function* ({ providerThread, server }) {
         yield* refuseOwnServer(driver, ownServers, server);
         const { query } = yield* liveQuery(providerThread);
@@ -129,7 +126,7 @@ export function makeClaudeMcpServers<E>(input: {
       },
       Effect.mapError(protocolError(driver, "Failed to reconnect a Claude MCP server.")),
     ),
-    setEnabled: Effect.fn("ClaudeAdapterV2.mcpServers.setEnabled")(
+    setEnabled: Effect.fn("ClaudeAdapter.mcpServers.setEnabled")(
       function* ({ providerThread, server, enabled }) {
         yield* refuseOwnServer(driver, ownServers, server);
         const { query } = yield* liveQuery(providerThread);
@@ -146,7 +143,7 @@ export function makeClaudeMcpServers<E>(input: {
   };
 }
 
-type CodexMcpServerStatus = CodexSchema.V2ListMcpServerStatusResponse__McpServerStatus;
+type CodexMcpServerStatus = CodexSchema.V2ListMcpServerStatusResponse["data"][number];
 
 function codexStatus(entry: CodexMcpServerStatus): ForkMcpServerStatus {
   switch (entry.runtimeStatus) {
@@ -198,10 +195,10 @@ export function makeCodexMcpServers<E>(input: {
     providerThread: OrchestrationV2ProviderThread,
     cursor: string | null,
   ) => Effect.Effect<CodexSchema.V2ListMcpServerStatusResponse, E>;
-}): ProviderAdapter.ProviderAdapterV2McpServers {
+}): ProviderAdapter.ProviderAdapterMcpServers {
   const { driver, listPage, ownServers } = input;
   return {
-    list: Effect.fn("CodexAdapterV2.mcpServers.list")(
+    list: Effect.fn("CodexAdapter.mcpServers.list")(
       function* ({ providerThread }) {
         const servers: Array<ForkMcpServer> = [];
         let cursor: string | null = null;

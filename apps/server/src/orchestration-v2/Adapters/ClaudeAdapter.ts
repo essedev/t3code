@@ -2575,6 +2575,11 @@ export const makeClaudeQueryRunner = (
             catch: (cause) => queryRunnerError(cause, "reconnectMcpServer"),
           });
         }),
+        toggleMcpServer: (server, enabled) =>
+          Effect.tryPromise({
+            try: () => queryRuntime.toggleMcpServer(server, enabled),
+            catch: (cause) => queryRunnerError(cause, "toggleMcpServer"),
+          }),
         callMcpTool: (call) =>
           Effect.tryPromise({
             try: () =>
@@ -16050,6 +16055,72 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         const canUseTool: CanUseTool = (toolName, toolInput, callbackOptions) =>
           runPromise(canUseToolEffect(toolName, toolInput, callbackOptions));
 
+        // A form the consent card cannot fill is asked like AskUserQuestion, and answered with the
+        // content its answers make.
+        const askClaudeMcpElicitationForm = Effect.fn("ClaudeAdapter.askMcpElicitationForm")(
+          function* (
+            context: ActiveClaudeTurnContext,
+            form: McpElicitationQuestionForm,
+            callbackOptions: Parameters<NonNullable<ClaudeQueryOptions["onElicitation"]>>[1],
+          ) {
+            if (context.heldRootFrames.length > 0) {
+              yield* releaseHeldRootFrames(context);
+            }
+            const nativeRequestId = `mcp-elicitation:${callbackOptions.requestId}`;
+            const artifacts = yield* buildApprovalRequestArtifacts({
+              context,
+              nativeItemId: nativeRequestId,
+              nativeRequestId,
+              parentNodeId: context.input.rootNodeId,
+              requestKind: "user_input",
+              questions: form.questions,
+            });
+            const answers = yield* Deferred.make<ProviderUserInputAnswers, never>();
+            yield* Ref.update(pendingRuntimeRequests, (current) => {
+              const updated = new Map(current);
+              updated.set(String(artifacts.request.id), { type: "user_input", answers });
+              return updated;
+            });
+            yield* Effect.all(
+              [
+                emitProviderEvent({
+                  type: "node.updated",
+                  driver: CLAUDE_PROVIDER,
+                  node: artifacts.node,
+                }),
+                emitProviderEvent({
+                  type: "runtime_request.updated",
+                  driver: CLAUDE_PROVIDER,
+                  runtimeRequest: artifacts.request,
+                }),
+                emitProviderEvent({
+                  type: "turn_item.updated",
+                  driver: CLAUDE_PROVIDER,
+                  turnItem: artifacts.turnItem,
+                }),
+              ],
+              { concurrency: 1 },
+            );
+            const resolved = yield* awaitClaudeUserInputAnswers(
+              answers,
+              callbackOptions.signal,
+            ).pipe(
+              Effect.ensuring(
+                Ref.update(pendingRuntimeRequests, (current) => {
+                  const updated = new Map(current);
+                  updated.delete(String(artifacts.request.id));
+                  return updated;
+                }),
+              ),
+            );
+            if (!(yield* Deferred.isDone(answers))) yield* cancelWithdrawnRequest(artifacts);
+            const content = callbackOptions.signal.aborted ? undefined : form.content(resolved);
+            return content === undefined
+              ? ({ action: "cancel" } satisfies ElicitationResult)
+              : ({ action: "accept", content } satisfies ElicitationResult);
+          },
+        );
+
         const onElicitationEffect = Effect.fn("ClaudeAdapter.onElicitation")(function* (
           request: ElicitationRequest,
           callbackOptions: Parameters<NonNullable<ClaudeQueryOptions["onElicitation"]>>[1],
@@ -16057,10 +16128,15 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           if (callbackOptions.signal.aborted)
             return { action: "cancel" } satisfies ElicitationResult;
           const acceptance = claudeMcpElicitationAcceptance(request);
+          const questionForm =
+            acceptance === undefined ? mcpElicitationQuestionForm(request) : undefined;
           const asker =
-            acceptance === undefined
+            acceptance === undefined && questionForm === undefined
               ? undefined
               : yield* askerOf(undefined, "turn", callbackOptions.signal);
+          if (questionForm !== undefined && asker !== undefined) {
+            return yield* askClaudeMcpElicitationForm(asker.context, questionForm, callbackOptions);
+          }
           if (acceptance === undefined || asker === undefined) {
             yield* Effect.logWarning(
               "Cancelled an MCP elicitation the approval card cannot answer.",

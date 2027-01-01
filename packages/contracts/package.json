@@ -34,6 +34,8 @@
     "./environmentConnectHttp": "./src/environmentConnectHttp.ts",
     "./environmentHttp": "./src/environmentHttp.ts",
     "./filesystem": "./src/filesystem.ts",
+    "./forkMcpServers": "./src/forkMcpServers.ts",
+    "./forkSettings": "./src/forkSettings.ts",
     "./git": "./src/git.ts",
     "./guestShare": "./src/guestShare.ts",
     "./guestStream": "./src/guestStream.ts",

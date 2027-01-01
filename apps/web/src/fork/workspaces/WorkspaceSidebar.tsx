@@ -18,8 +18,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronDownIcon, FolderPlusIcon, PinIcon, SearchIcon, SquarePenIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT } from "gt-react";
-import { m } from "../../i18n/messages";
+import { getMessages, msg, T, useGT } from "gt-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -418,7 +417,7 @@ export function WorkspaceSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <GlobalRows model={model} />
-      <SidebarChromeFooter />
+      <SidebarChromeFooter isElectron={isElectron} />
     </>
   );
 }
@@ -941,6 +940,7 @@ async function openGroupMenu(
 ): Promise<string | null> {
   const api = readLocalApi();
   if (!api) return null;
+  const m = await getMessages();
   const clicked = await settlePromise(() =>
     api.contextMenu.show(
       [

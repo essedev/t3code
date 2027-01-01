@@ -317,6 +317,7 @@ export function createThreadEnvironmentAtoms<R, E>(
           JSON.stringify([environmentId, input.sourceThreadId, input.targetThreadId]),
       },
     }),
+    promoteSideChat: threadCommand("promote-side-chat", promoteSideChat),
     resumeThreadQueue: threadCommand("resume-queue", resumeThreadQueue),
     promoteQueuedRun: threadCommand("promote-queued-run", promoteQueuedRun),
     cancelQueuedRun: threadCommand("cancel-queued-run", cancelQueuedRun),

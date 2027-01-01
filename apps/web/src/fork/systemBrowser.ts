@@ -11,18 +11,14 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthFilesystemReadScope,
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
-import { msg } from "gt-react";
+import * as Atom from "effect/reactivity/Atom";
+import { getMessages, msg } from "gt-react";
 
 import { canUseMarkdownFileShellActions } from "~/components/chat/MarkdownFileLink.logic";
-import { m } from "~/i18n/messages";
 import { readLocalApi } from "~/localApi";
 import { toastManager } from "~/components/ui/toast";
 import { useRemoteOpenResolution } from "~/remoteOpen";
@@ -35,26 +31,11 @@ import { useAtomCommand } from "~/state/use-atom-command";
 
 import { systemBrowserAssetResource } from "./systemBrowser.logic";
 
-/** Menu label of the action, the same in every menu; resolve it with `m()` or `useMessages()`. */
+/** Menu label of the action, the same in every menu; resolve it with `useMessages()`. */
 export const OPEN_IN_SYSTEM_BROWSER_LABEL = msg("Open in system browser");
 
-// Derived to booleans so every chat message does not re-render on each config or connection change.
-const macEnvironmentAtom = Atom.family((environmentId: EnvironmentId | null) =>
-  Atom.make((get) => {
-    const config = get(serverEnvironment.configValueAtom(environmentId));
-    return (
-      config?.environment.platform.os === "darwin" &&
-      config.availableEditors.includes("file-manager")
-    );
-  }).pipe(Atom.withLabel("fork-system-browser-mac-environment")),
-);
-
-const connectedEnvironmentAtom = Atom.family((environmentId: EnvironmentId | null) =>
-  Atom.make(
-    (get) =>
-      environmentId !== null &&
-      Option.isSome(get(environmentSession.preparedConnectionValueAtom(environmentId))),
-  ).pipe(Atom.withLabel("fork-system-browser-connected-environment")),
+const NO_CONNECTION_ATOM = Atom.make(Option.none()).pipe(
+  Atom.withLabel("fork-system-browser-no-connection"),
 );
 
 async function openAssetUrl(
@@ -72,6 +53,7 @@ async function openAssetUrl(
   );
   if (isAtomCommandInterrupted(result)) return;
   if (result._tag === "Failure") throw squashAtomCommandFailure(result);
+  const m = await getMessages();
   // Read after minting: a reconnect while it ran may have moved the environment's address.
   const httpBaseUrl = readPreparedConnection(environmentId)?.httpBaseUrl;
   if (!httpBaseUrl) throw new Error(m(msg("Reconnect to the environment and try again.")));
@@ -84,8 +66,19 @@ async function openAssetUrl(
 
 /** Whether this client can use the action, and the action itself with its failure toast. */
 export function useSystemBrowser(environmentId: EnvironmentId | null) {
-  const isMac = useAtomValue(macEnvironmentAtom(environmentId));
-  const isConnected = useAtomValue(connectedEnvironmentAtom(environmentId));
+  // Selected to booleans so every chat message does not re-render on each config or connection change.
+  const isMac = useAtomValue(
+    serverEnvironment.configValueAtom(environmentId),
+    (config) =>
+      config?.environment.platform.os === "darwin" &&
+      config.availableEditors.includes("file-manager"),
+  );
+  const isConnected = useAtomValue(
+    environmentId === null
+      ? NO_CONNECTION_ATOM
+      : environmentSession.preparedConnectionValueAtom(environmentId),
+    (connection) => Option.isSome(connection),
+  );
   const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
   const remoteOpen = useRemoteOpenResolution(environmentId);
@@ -101,12 +94,14 @@ export function useSystemBrowser(environmentId: EnvironmentId | null) {
     workspaceRoot: string | undefined,
   ): Promise<void> => {
     if (environmentId === null) return;
-    const showFailure = (cause: unknown) =>
+    const showFailure = async (cause: unknown) => {
+      const m = await getMessages();
       toastManager.add({
         type: "error",
         title: m(msg("Could not open in system browser")),
         description: thrownErrorMessage(cause, m) ?? m(msg("An error occurred.")),
       });
+    };
     try {
       const absolutePath = await resolveAbsolutePath();
       if (!opensOnHost) {
@@ -118,9 +113,9 @@ export function useSystemBrowser(environmentId: EnvironmentId | null) {
         input: { cwd: absolutePath, editor: "file-manager", systemBrowser: true },
       });
       if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
-      showFailure(squashAtomCommandFailure(result));
+      await showFailure(squashAtomCommandFailure(result));
     } catch (cause) {
-      showFailure(cause);
+      await showFailure(cause);
     }
   };
 

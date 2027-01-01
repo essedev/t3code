@@ -6,9 +6,10 @@
 import {
   ExternalLauncherEditorSpawnError,
   ExternalLauncherUnsupportedEditorError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/editor";
 import * as Effect from "effect/Effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const LOOKUP_COMMAND = "osascript";
 const LOOKUP_ARGS = [

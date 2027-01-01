@@ -34,7 +34,7 @@ Other agents have no `mcpServers` runtime: the panel says the agent can't show i
   config from disk for all loaded threads and applies it on each thread's next turn: not a
   reconnect of one server, and untested against the servers T3 Code passes per thread, so the
   panel does not offer it. The app-server has no per-server toggle.
-- Sign in reuses upstream's MCP sign-in (`McpSignInAction`). The panel rereads the list when a
+- Sign in reuses upstream's MCP sign-in (`McpSignInAction`, `McpSignInCard`). The panel rereads the list when a
   server's sign-in finishes and whenever the window regains focus, so a server turns green without
   Refresh.
 - Upstream's sign-in asks for the address the browser lands on, because the agent may run on

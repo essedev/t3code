@@ -77,6 +77,7 @@ import {
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2Subagent,
   type OrchestrationV2TurnItem,
+  type OrchestrationV2UserInputQuestion,
 } from "@t3tools/contracts/orchestrationV2";
 import { ProviderMcpSignInError } from "@t3tools/contracts/provider";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -11436,7 +11437,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           mcpServers: makeCodexMcpServers({
             driver: CODEX_PROVIDER,
             ownServers: CODEX_T3_MCP_SERVERS,
-            listPage: Effect.fn("CodexAdapterV2.mcpServers.listPage")(
+            listPage: Effect.fn("CodexAdapter.mcpServers.listPage")(
               function* (providerThread, cursor) {
                 const threadId = yield* getNativeThreadId(providerThread);
                 return yield* ensureInitialized.pipe(

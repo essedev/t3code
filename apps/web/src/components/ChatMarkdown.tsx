@@ -841,6 +841,7 @@ function useChatMarkdownState(
   const isClientHost = useAtomValue(clientHostEnvironmentAtom(environmentId));
   const remoteOpen = useRemoteOpenResolution(environmentId);
   const downloadFile = useFileDownload(environmentId);
+  const systemBrowser = useSystemBrowser(environmentId);
   const copyFile = useFileCopy(environmentId);
   const canUseShellActions =
     canOperateHost &&

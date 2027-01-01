@@ -1317,6 +1317,61 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
+  it.effect(
+    "asks an MCP form, defaults and Full access notwithstanding, and replies with its answers",
+    () =>
+      Effect.gen(function* () {
+        let reply: unknown;
+        const { harness, thread } = yield* openCodexHarness({
+          scenario: "mcp-form",
+          client: {
+            onTurnStart: ({ threadId, turnId, controller }) =>
+              Effect.gen(function* () {
+                reply = yield* controller.sendServerRequest("mcpServer/elicitation/request", {
+                  threadId,
+                  turnId,
+                  serverName: "nexus",
+                  mode: "form",
+                  message: "Delete 80 transcriptions?",
+                  requestedSchema: {
+                    type: "object",
+                    properties: {
+                      confirmed: {
+                        type: "boolean",
+                        title: "Confirm?",
+                        description: "Yes runs the operation, no cancels it.",
+                        default: true,
+                      },
+                    },
+                    required: ["confirmed"],
+                  },
+                });
+                yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+              }),
+          },
+        });
+        const turn = yield* thread.startTurn("Clean up the silent recordings.", {
+          runtimePolicy: { runtimeMode: "full-access" },
+        });
+        const request = yield* turn.awaitRequest();
+        assert.equal(request.kind, "user_input");
+        const item = harness
+          .turnItems()
+          .findLast(
+            (entry) => entry.type === "user_input_request" && entry.requestId === request.id,
+          );
+        assert.deepEqual(
+          item?.type === "user_input_request"
+            ? item.questions.map((question) => [question.id, question.question])
+            : [],
+          [["confirmed", "Delete 80 transcriptions?\n\nYes runs the operation, no cancels it."]],
+        );
+        yield* turn.respond({ requestId: request.id, answers: { confirmed: "No" } });
+        assert.equal((yield* turn.awaitTerminal()).status, "completed");
+        assert.deepEqual(reply, { action: "accept", content: { confirmed: false } });
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   it.effect.each([
     { name: "dangerous command", networkApprovalContext: undefined, asks: false },
     {

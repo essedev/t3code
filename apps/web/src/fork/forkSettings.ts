@@ -1,5 +1,5 @@
 /** Read and write access to the fork's server settings on the primary environment. */
-import type { ForkSettings, ForkSettingsPatch } from "@t3tools/contracts";
+import type { ForkSettings, ForkSettingsPatch } from "@t3tools/contracts/forkSettings";
 import { useSyncExternalStore } from "react";
 
 import { usePrimarySettings, useUpdatePrimarySettings } from "../hooks/useSettings";

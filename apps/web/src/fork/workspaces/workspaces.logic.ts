@@ -11,15 +11,16 @@ import {
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentId, ForkWorkspaceGroup, ProjectId } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ForkWorkspaceGroup } from "@t3tools/contracts/forkSettings";
+import { mSource, msg } from "gt-react";
 
 import {
   resolveThreadLastVisitedAt,
   resolveThreadStatusPill,
   sortPinnedThreadsForSidebar,
 } from "../../components/Sidebar.logic";
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 
 /** Where a tab sits: pinned and live in the strip, snoozed and settled folded into its `+N`. */
@@ -268,7 +269,7 @@ export function buildWorkspaceSidebarModel(input: {
   /** Resolves status labels; components pass `useMessages()` so a language switch rebuilds. */
   readonly resolve?: MessageResolver;
 }): WorkspaceSidebarModel {
-  const resolve = input.resolve ?? m;
+  const resolve = input.resolve ?? mSource;
   const now = input.now ?? new Date().toISOString();
   const projects = input.projects.filter((project) => !project.archived);
   const projectByMember = new Map<string, SidebarProjectSnapshot>();

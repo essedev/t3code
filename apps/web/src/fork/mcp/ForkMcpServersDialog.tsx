@@ -3,16 +3,14 @@
  * and Sign in where the agent supports them. Turn on/off saves upstream's setting for every thread
  * and reaches the running session where the agent can. Mounted once in the chat layout.
  */
-import {
-  AuthSettingsWriteScope,
-  type EnvironmentId,
-  type ForkMcpServer,
-  type ForkMcpServerAction,
-  type ForkMcpServerCapabilities,
-  type ForkMcpServerStatus,
-  type ProviderThreadId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ProviderThreadId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  ForkMcpServer,
+  ForkMcpServerAction,
+  ForkMcpServerCapabilities,
+  ForkMcpServerStatus,
+} from "@t3tools/contracts/forkMcpServers";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { part, plural, T, useGT, useMessages } from "gt-react";
