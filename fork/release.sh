@@ -90,12 +90,24 @@ done < <(grep -Fxv -f "$previous" "$current" || true)
 rm -f "$current" "$previous"
 [ "${#lines[@]}" -gt 0 ] || fail "nothing changed since $prev_tag"
 
+# CI's fast checks on everything the fork changes. No CI runs on the fork, so this is what stops a
+# release. macOS's temp folder is a symlink, which some upstream tests do not expect.
+check_changed() {
+  TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)" vp run check:changed "$base_tag" --compact ||
+    fail "check:changed found problems, see above"
+}
+
 notes="$(printf -- '- %s\n' "${lines[@]}")"
 heading="## $version ($(date +%F)), upstream $base_tag"
 if $dry_run; then
   printf '\nDry run, nothing written. Changelog entry:\n\n%s\n\n%s\n' "$heading" "$notes"
+  check_changed
   exit 0
 fi
+vp i >/dev/null
+# pnpm records the local @pnpm/exe install in the lockfile even when frozen; it is not a fork change.
+git checkout -- pnpm-lock.yaml
+check_changed
 mkdir -p fork/changelog
 if ! grep -qsF "## $version (" fork/changelog/*.md; then
   month_file="fork/changelog/$(date +%Y-%m).md"
@@ -121,9 +133,6 @@ if ! grep -qsF "## $version (" fork/changelog/*.md; then
 fi
 echo "$notes"
 
-vp i >/dev/null
-# pnpm records the local @pnpm/exe install in the lockfile even when frozen; it is not a fork change.
-git checkout -- pnpm-lock.yaml
 rm -rf "$out"
 CSC_NAME="$IDENTITY" T3CODE_DESKTOP_UPDATE_REPOSITORY="$REPO_SLUG" \
   vp run dist:desktop:dmg --build-version "$version" --output-dir "$out"

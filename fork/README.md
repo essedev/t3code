@@ -142,7 +142,9 @@ bash fork/release.sh
 
 It checks the branch, a clean tree, the gh account, the signing identity and the differences
 table, picks the version, and commits the changelog entry: the fork commits whose subjects were
-not in the previous release, plus a line when the upstream base moved. It then builds a signed DMG
+not in the previous release, plus a line when the upstream base moved. Before that it runs
+`vp run check:changed` against the upstream base (the dry run does too), since no CI runs on the
+fork, and stops on a failure. It then builds a signed DMG
 and zip with the update feed pointing at `essedev/t3code`, verifies the signature and the feed,
 pushes `fork`, `main` and an annotated `fork-v<version>` tag and publishes the GitHub release
 with the same entry as notes. The installed app finds it on its next update check. Commit subjects
